@@ -3,15 +3,17 @@
 function getChatGPTUser(request,env) {
   const h=request.headers;
   const uid=h.get('oai-authenticated-user-id')?.trim();
-  const email=h.get('oai-authenticated-user-email')?.trim();
-  if(!uid || !email)return null;
+  if(!uid)return null;
+  // A hosted sign-in can identify a visitor without supplying an email.
+  // The owner role still requires an exact match on a nonempty hosted email.
+  const email=h.get('oai-authenticated-user-email')?.trim()||'';
   const raw=h.get('oai-authenticated-user-full-name');
   let name=null;
   if(raw && h.get('oai-authenticated-user-full-name-encoding')==='percent-encoded-utf-8'){
     try{name=decodeURIComponent(raw).trim().slice(0,200)||null}catch{}
   }
   const ownerEmail=env.PLAYNEST_OWNER_EMAIL?.trim().toLowerCase();
-  return {uid,email,name,owner:Boolean(ownerEmail && ownerEmail===email.toLowerCase())};
+  return {uid,email,name,owner:Boolean(email && ownerEmail && ownerEmail===email.toLowerCase())};
 }
 const privateHeaders={
   'cache-control':'private, no-store, max-age=0',
@@ -33,9 +35,9 @@ const loginPage=`<!doctype html>
 </head><body class="login"><main>
   <div class="brand"><img src="/assets/logo.svg" width="38" alt="">PlayMatrix</div>
   <h1>Sign in to PlayMatrix</h1>
-  <p id="gmailSteps">On the ChatGPT sign-in screen, choose <strong>Continue with Google</strong> and select your Gmail account.</p>
-  <a class="button primary" aria-describedby="gmailSteps" target="_top" href="/signin-with-chatgpt?return_to=%2F">Sign in with Gmail</a>
-  <p class="smallNote">The owner can see your name, email and first and last visit times. Saved videos and history stay on this device. You can choose to share live video activity with the owner.</p>
+  <p id="signInSteps">On the ChatGPT sign-in screen, choose <strong>Continue with Google</strong> for Gmail or use your <strong>phone number</strong> if that option is available.</p>
+  <a class="button primary" aria-describedby="signInSteps" target="_top" href="/signin-with-chatgpt?return_to=%2F">Sign in with Gmail or phone number</a>
+  <p class="smallNote">The owner can see your visit times and any name or email shared by ChatGPT. Saved videos and history stay on this device. You can choose to share live video activity with the owner.</p>
 </main></body></html>`;
 
 function adminEntry(signedIn){
@@ -139,7 +141,8 @@ async function api(request,env,user,url) {
     if(!Number.isSafeInteger(offset)||offset<0||offset>1000000)return json({error:'Invalid offset'},400);
     const live=url.searchParams.get('live')==='1';
     const now=Date.now();
-    const query='SELECT a.email,a.full_name AS name,a.first_seen AS firstSeen,a.last_seen AS lastSeen,'+
+    const query="SELECT a.email,CASE WHEN a.email='' AND a.full_name IS NULL THEN 'Visitor '||a.rowid ELSE a.full_name END AS name,"+
+      'a.first_seen AS firstSeen,a.last_seen AS lastSeen,'+
       'a.user_id = ? AS isSelf'+(live?',l.videos AS videos':'')+' FROM playnest_accounts a '+
       (live?'LEFT JOIN playnest_live l ON l.user_id=a.user_id AND l.updated_at>? ':'')+
       'ORDER BY a.last_seen DESC, a.user_id LIMIT 101 OFFSET ?';

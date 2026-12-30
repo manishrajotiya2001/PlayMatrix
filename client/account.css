@@ -52,6 +52,8 @@
 .login h1{font-size:1.68rem;margin:28px 0 12px}
 .login p{line-height:1.56;color:var(--sub)}
 .login .primary{margin:20px 0 4px;width:100%}
+#signInSteps + .primary{padding:12px;text-align:center;text-wrap:balance}
+@media(max-width:390px){#signInSteps + .primary{font-size:.94rem;padding-inline:8px}}
 @media(max-width:1240px){.tools{gap:14px}.rule{display:none}#help .helpText{display:none}#help{width:2rem;height:2rem}#help .icon{width:21px;height:21px}}
 @media(max-width:960px){.tools{gap:13px}}
 @media(max-width:650px){

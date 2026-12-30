@@ -25,8 +25,8 @@ const visitor={uid:'user2',email:'alice@example.org',name:'आशा <script>'};
 const read=async(path,user,options={},server=env)=>{
   const headers=new Headers(options.headers||{});
   if(user){
-    headers.set('oai-authenticated-user-id',user.uid);
-    headers.set('oai-authenticated-user-email',user.email);
+    if(user.uid)headers.set('oai-authenticated-user-id',user.uid);
+    if(user.email)headers.set('oai-authenticated-user-email',user.email);
     if(user.name){
       headers.set('oai-authenticated-user-full-name',encodeURIComponent(user.name));
       headers.set('oai-authenticated-user-full-name-encoding','percent-encoded-utf-8');
@@ -39,12 +39,13 @@ const count=()=>sql.prepare('select count(*) n from playnest_accounts').get().n;
 const login=await (await read('/')).text();
 for(const [path,returnTo] of [['/','%2F'],['/index.html','%2F'],['/accounts','%2Faccounts']]){
   const markup=path==='/'?login:await (await read(path)).text();
-  assert(markup.includes('target="_top" href="/signin-with-chatgpt?return_to='+returnTo+'">Sign in with Gmail</a>'));
-  assert.match(markup,/id="gmailSteps">On the ChatGPT sign-in screen, choose <strong>Continue with Google/);
-  assert.match(markup,/aria-describedby="gmailSteps"/);
+  assert(markup.includes('target="_top" href="/signin-with-chatgpt?return_to='+returnTo+'">Sign in with Gmail or phone number</a>'));
+  assert.match(markup,/id="signInSteps">On the ChatGPT sign-in screen, choose <strong>Continue with Google/);
+  assert.match(markup,/aria-describedby="signInSteps"/);
+  assert.match(markup,/phone number<\/strong> if that option is available/);
   assert.doesNotMatch(markup,/Sign in with ChatGPT|<input|<form/);
 }
-console.log('Verified Gmail label, Google instructions and hosted sign-in return paths.');
+console.log('Verified Gmail and phone wording, availability notice and hosted sign-in return paths.');
 assert.match(login,/<title>Sign in to PlayMatrix<\/title>/);
 assert.doesNotMatch(login,/Playnest/);
 assert.equal((await read('/api/accounts')).status,401);
@@ -202,6 +203,30 @@ assert.equal(first.next,100);
 const next=await (await read('/api/accounts?offset=100',owner)).json();
 assert.equal(next.accounts.length,2);
 assert.equal(next.next,null);
+// Simulate a successful hosted sign-in which supplies only the account ID.
+time+=60000;
+const noEmail={uid:'phone-only'};
+const profile=parse(await (await read('/',noEmail)).text());
+assert.equal(profile.uid,noEmail.uid);
+assert.equal(profile.email,'');
+assert.equal(profile.recorded,true);
+assert.equal(profile.owner,false);
+assert.equal((await read('/admin',noEmail)).status,403);
+assert.equal((await read('/api/accounts?live=1',noEmail)).status,403);
+assert.equal((await read('/api/seen',noEmail,options)).status,200);
+assert.equal((await read('/api/accounts',{email:owner.email})).status,401);
+assert.equal((await read('/api/accounts?email='+owner.email,noEmail)).status,403);
+assert.equal((await read('/api/accounts',noEmail,{}, {DB:env.DB,PLAYNEST_OWNER_EMAIL:''})).status,403);
+const placeholder=(await liveList())[0];
+assert.equal(placeholder.email,'');
+assert.match(placeholder.name,/^Visitor [0-9]+$/);
+assert.equal(placeholder.isSelf,0);
+const beforeLink=count();
+const linked=parse(await (await read('/',{...noEmail,email:'linked@gmail.com'})).text());
+assert.equal(linked.email,'linked@gmail.com');
+assert.equal(count(),beforeLink);
+assert.equal((await liveList())[0].email,'linked@gmail.com');
+console.log('Verified visitors with no email, restricted admin access and account continuity after adding email.');
 Date.now=realNow;
 sql.close();
 console.log('Built Worker passed. Verified guest and owner permissions, visit updates, SQLite migration, encoding, pagination, DB outage and all static assets.');

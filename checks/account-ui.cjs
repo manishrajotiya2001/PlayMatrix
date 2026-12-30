@@ -12,13 +12,14 @@ class MockElement {
   showModal(){this.open=true}
   close(){this.open=false;this.events.close()}
 }
-async function run(owner){
+async function run(owner,noEmail=false){
   const map=Object.fromEntries([...ids].map(id=>[id,new MockElement('div')]));
   const records=[
     {email:'test@gmail.com',name:'Account One',isSelf:1,firstSeen:8000,lastSeen:999900},
     {email:'two@example.org',name:'Account Two',isSelf:0,firstSeen:500,lastSeen:700},
     {email:'three@googlemail.com',name:null,isSelf:0,firstSeen:3000,lastSeen:920000}
   ];
+  if(noEmail)Object.assign(records[0],{email:'',name:null});
   const calls=[];
   const context=vm.createContext({
     $:id=>{assert(map[id],'Missing '+id);return map[id]},
@@ -36,7 +37,8 @@ async function run(owner){
   open();
   await new Promise(r=>setImmediate(r));
   assert.equal(map.accountPanel.open,true);
-  assert.equal(map.profileEmail.textContent,'test@gmail.com');
+  assert.equal(map.profileEmail.textContent,noEmail?'No email provided':'test@gmail.com');
+  if(noEmail)assert.equal(map.myInitials.textContent,'VI');
   assert.equal(map.accountDirectory.hidden,!owner);
   assert.equal(map.adminLink.hidden,!owner);
   if(owner){
@@ -71,6 +73,6 @@ function storageScopes(){
   assert.equal(simulate('owner',true),'{"saved":["test"]}');
 }
 (async()=>{
-  await run(true);await run(false);storageScopes();
+  await run(true);await run(false);await run(false,true);storageScopes();
   console.log('Gmail filter, name search, recent status, guest privacy, browser data migration and isolation checks passed.');
 })().catch(e=>{console.error(e);process.exitCode=1});

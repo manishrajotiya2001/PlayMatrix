@@ -7,7 +7,7 @@
   const isGmail=email=>/@(?:gmail|googlemail)\.com$/i.test(email);
   const stamp=new Intl.DateTimeFormat(undefined,{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   const initials=(name,email)=>{
-    const pieces=(name||email.split('@')[0]).split(/[\s._-]+/).filter(Boolean);
+    const pieces=(name||email.split('@')[0]||'Visitor').split(/[\s._-]+/).filter(Boolean);
     return (pieces.length>1?pieces[0][0]+pieces.at(-1)[0]:Array.from(pieces[0]||'?').slice(0,2).join('')).toUpperCase();
   };
   const textNode=(tag,cls,text)=>{
@@ -23,7 +23,7 @@
   $('adminLink').hidden=!user.owner;
   $('myInitials').textContent=$('profileInitials').textContent=initials(user.name,user.email);
   $('profileName').textContent=user.name || (user.owner?'PlayMatrix owner':'Signed in');
-  $('profileEmail').textContent=user.email;
+  $('profileEmail').textContent=user.email||'No email provided';
   $('accountButtonText').textContent=user.owner?'Accounts':'Account';
   $('accountButton').title=user.owner?'View signed-in accounts':'My account';
   $('accountButton').setAttribute('aria-label',$('accountButton').title);
@@ -61,7 +61,7 @@
       identity.className='profileText';
       const name=textNode('strong','',row.name||row.email.split('@')[0]);
       if(row.isSelf)name.append(textNode('span','selfTag','You'));
-      identity.append(name,textNode('span','',row.email));
+      identity.append(name,textNode('span','',row.email||'No email provided'));
       main.append(avatar,identity);
       entry.append(main);
       for(const [label,ms] of [['First seen',row.firstSeen],['Last seen',row.lastSeen]]){

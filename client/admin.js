@@ -97,7 +97,7 @@
     const avatar=node('span',initials||'?', 'accountAvatar');
     avatar.setAttribute('aria-hidden','true');
     const who=node('div',null,'profileText');
-    who.append(node('strong',name),node('span',record.email));
+    who.append(node('strong',name),node('span',record.email||'No email provided'));
     cell.append(avatar,who);first.append(cell);
     const role=node('td',null);
     role.append(node('span',record.isSelf?'Owner':'Visitor',record.isSelf?'roleTag':'roleTag member'));
