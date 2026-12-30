@@ -123,6 +123,29 @@ async function test(){
   await launched({files:[{getFile:async()=>mkv}]});observed();
   assert.equal(run('current.title'),'two.mkv');
   assert.equal(requested.length,0);
+  // A named playlist is a single-view block at the front of the queue.
+  // Its final video must not automatically start another open tab.
+  get('url').value='unfinished input';
+  const clipLink=Media.direct('https://example.org/playlist.webm');
+  ctx.window.PlayMatrixSource.play([{file,title:file.name},clipLink]);observed();
+  assert.equal(run('multi'),false);
+  assert.equal(run('queue.length'),3);
+  assert.equal(run('current.title'),file.name);
+  assert.equal(get('url').value,'unfinished input');
+  video().onended();observed();
+  assert.equal(video().src,clipLink.url);
+  video().onended();observed();
+  assert.equal(video().src,clipLink.url);
+  assert.equal(run('queue[2].file.name'),mkv.name);
+  const hosted={native:true,kind:'video',libraryId:'local',platform:'Ad-free library',
+    key:'library:local',title:'Shared film',url:'/api/library/local'};
+  ctx.window.PlayMatrixSource.play([hosted]);observed();
+  assert.equal(video().src,hosted.url);
+  assert(!local.includes(hosted.url));
+  ctx.window.PlayMatrixSource.play([Media.parse('https://youtube.com/shorts/M7lc1UVf-VE'),Media.parse('https://instagram.com/reel/C3XrIkehuO2/')]);
+  observed();assert.equal(run('current.kind'),'shorts');
+  assert.equal(run('queue[1].platform'),'Instagram');
+  assert.equal(run('multi'),false);
   if(process.env.TEST_MKV){
     const clip=new Blob([fs.readFileSync(process.env.TEST_MKV)],{type:'video/x-matroska'});
     clip.name='test.mkv';

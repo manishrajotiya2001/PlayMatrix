@@ -12,7 +12,10 @@
   <link rel="stylesheet" href="/library.css">
   <script defer src="/icons.js"></script>
   <script defer src="/watch.js"></script>
+  <script defer src="/media.js"></script>
   <script defer src="/library.js"></script>
+  <link rel="stylesheet" href="/playlists.css">
+  <script defer src="/playlists.js"></script>
 </head>
 <body>
   <header>
@@ -25,11 +28,15 @@
   <main class="wrap">
     <div class="modeRow">
       <div class="playerModes"><a href="/">Video player</a><a aria-current="page" href="/library"><span data-icon="MonitorPlay"></span>Ad-free library</a></div>
+      <div class="mediaActions">
+        <button type="button" id="downloads" aria-haspopup="dialog"><span data-icon="Download"></span>Downloads</button>
+        <button type="button" id="createPlaylist" aria-haspopup="dialog"><span data-icon="ListPlus"></span>Create playlist</button>
+        <button type="button" id="myPlaylists" aria-haspopup="dialog" hidden><span data-icon="ListVideo"></span>My playlists <span id="playlistCount"></span></button>
+      </div>
       <a class="setupLink" href="/install" data-setup>Install &amp; test</a>
-      <span id="totalVideos" role="status"></span>
     </div>
     <div class="libraryTitle">
-      <div><h1>Ad-free library</h1><p>Videos from the owner, played directly in PlayMatrix with no added ads.</p></div>
+      <div><h1>Ad-free library</h1><span id="totalVideos" role="status"></span><p>Videos from the owner, played directly in PlayMatrix with no added ads.</p></div>
       <button type="button" class="primary" id="startUpload" hidden><span data-icon="Plus"></span>Upload video</button>
     </div>
     <form id="publishForm" hidden>
@@ -69,5 +76,6 @@
     <p class="libraryPrivacy">The owner can see your visit times and any name or email shared by ChatGPT.</p>
     <noscript>Enable JavaScript to use the video library.</noscript>
   </main>
+  <dialog id="mediaTools" aria-labelledby="mediaHeading"></dialog>
 </body>
 </html>

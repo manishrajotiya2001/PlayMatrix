@@ -52,9 +52,13 @@ async function streamVideo(request,env,id){
   const video=await findVideo(env.DB,id);
   if(!video)return json({error:'Video unavailable.'},404);
   const {bytes,mime}=video;
+  const download=new URL(request.url).searchParams.get('download')==='1';
+  const ext=mime==='video/webm'?'.webm':'.mp4';
+  const name=trimLabel(video.title).replace(/[\\/:*?"<>|]/g,'-').replace(/\.(mp4|webm)$/i,'').replace(/^[. ]+|[. ]+$/g,'')||'PlayMatrix';
+  const filename=encodeURIComponent(new TextDecoder().decode(new TextEncoder().encode(name+ext))).replace(/['()*]/g,c=>'%'+c.charCodeAt(0).toString(16));
   const headers={...privateHeaders,'content-type':mime,'accept-ranges':'bytes',
     'cross-origin-resource-policy':'same-origin','content-security-policy':"default-src 'none'; sandbox",
-    'content-disposition':'inline'};
+    'content-disposition':download?`attachment; filename="PlayMatrix${ext}"; filename*=UTF-8''${filename}`:'inline'};
   const head=request.method==='HEAD';
   const range=!head&&request.headers.get('range');
   const part=byteRange(range,bytes);

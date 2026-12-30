@@ -4,6 +4,11 @@
   const account=JSON.parse(decodeURIComponent(document.querySelector('meta[name=playnest-account]').content));
   const player=$('libraryPlayer'),form=$('publishForm'),file=$('videoFile');
   let current=null,videos=[],valid=true;
+  window.PlayMatrixSource={
+    uid:account.uid,
+    get items(){return videos},
+    get selected(){return current}
+  };
   try{
     const settings=JSON.parse(localStorage.getItem('playnest-v2:'+account.uid)||'{}');
     if(settings.theme==='light')document.documentElement.dataset.theme='light';

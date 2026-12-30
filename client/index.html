@@ -22,6 +22,8 @@
   <script defer src="account.js"></script>
   <script defer src="watch.js"></script>
   <script defer src="activity.js"></script>
+  <link rel="stylesheet" href="/playlists.css">
+  <script defer src="/playlists.js"></script>
 </head>
 <body>
   <header>
@@ -46,7 +48,11 @@
   <main class="wrap">
     <div class="modeRow">
       <div class="playerModes"><a href="#player" aria-current="page">Video player</a><a href="/library"><span data-icon="MonitorPlay"></span>Ad-free library</a></div>
-      <p>Open files or drop them here. Device files stay on this device.</p>
+      <div class="mediaActions">
+        <button type="button" id="downloads" aria-haspopup="dialog"><span data-icon="Download"></span>Downloads</button>
+        <button type="button" id="createPlaylist" aria-haspopup="dialog"><span data-icon="ListPlus"></span>Create playlist</button>
+        <button type="button" id="myPlaylists" aria-haspopup="dialog" hidden><span data-icon="ListVideo"></span>My playlists <span id="playlistCount"></span></button>
+      </div>
       <a class="setupLink" href="/install" data-setup>Install &amp; test</a>
     </div>
     <input type="file" id="filePicker" multiple accept="video/*,.mkv,.mp4,.mov,.webm,.m4v,.ogv,.avi,.ts,.mts,.m2ts,.3gp,.mpg,.mpeg,.wmv,.flv,.vob,.3g2,.mxf" hidden>
@@ -175,5 +181,6 @@
   </dialog>
   <div id="toast" role="status" aria-live="polite" hidden></div>
   <noscript>Enable JavaScript to use the video player.</noscript>
+  <dialog id="mediaTools" aria-labelledby="mediaHeading"></dialog>
 </body>
 </html>

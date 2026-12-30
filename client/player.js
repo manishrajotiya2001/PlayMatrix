@@ -1,9 +1,9 @@
 'use strict';
 
-// File handles and signed URLs exist only for the lifetime of their tabs.
+// File handles and signed URLs stay in memory for the current page.
 const NativeMedia=(()=>{
   const mounted=new Map();
-  let autoNext=true,speed=1,captionTarget=null;
+  let autoNext=true,speed=1,captionTarget=null,stopAfter=null;
   function fileItem(file){
     const url=URL.createObjectURL(file);
     return {key:url,url,title:file.name||'Device video',file,platform:'Device file',native:true,kind:'video'};
@@ -72,7 +72,7 @@ const NativeMedia=(()=>{
   function end(slot){
     const {item}=slot;
     item.position=0;
-    if(!autoNext||slot.disposed||!slot.wrap.isConnected||multi||page!=='player'||current!==item||PlayerMirrors.active())return;
+    if(!autoNext||stopAfter===item.key||slot.disposed||!slot.wrap.isConnected||multi||page!=='player'||current!==item||PlayerMirrors.active())return;
     const next=queue[queue.indexOf(current)+1];
     if(next?.native){select(next,false);start()}
   }
@@ -101,7 +101,8 @@ const NativeMedia=(()=>{
         message(slot,'This browser can’t play the file.'+limit+' Try an MP4 with H.264 video and AAC audio.','Open another file',()=>$('filePicker').click());
       }
     }else{
-      const reason=item.hls?'This stream may be unavailable or may block playback on other sites.':
+      const reason=item.libraryId?'This library video is unavailable. Refresh the library to check whether it is still shared.':
+        item.hls?'This stream may be unavailable or may block playback on other sites.':
         video.error?.code===2?'The video connection failed. Check the link and your connection.':
         'Can’t play this link. Use a direct video URL that allows playback here, or open a file from your device.';
       message(slot,reason,'Retry',()=>{slot.error.hidden=true;slot.hls?.destroy();slot.hls=null;load(slot);play(slot)});
@@ -272,5 +273,6 @@ const NativeMedia=(()=>{
     document.addEventListener('playmatrix-history',sharingLabel);
     sharingLabel();
   }
-  return {init,frame,render,openFiles,start,release,captionText};
+  return {init,frame,render,openFiles,start,release,captionText,fileItem,
+    setPlaylistEnd(key){stopAfter=key}};
 })();

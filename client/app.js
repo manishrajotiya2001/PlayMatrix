@@ -414,6 +414,7 @@ function itemMenu(anchor,item,group) {
   const active=group==='player';
   showMenu(anchor,[
     ['Copy','Mirror tabs',()=>PlayerMirrors.configure(item)],
+    window.PlayMatrixLists&&['ListPlus','Add to playlist',()=>window.PlayMatrixLists.add(item)],
     !item.native&&['Bookmark',isSaved(item)?'Unsave video':'Save video',()=>toggleSave(item)],
     !item.native&&['Share2','Share link',()=>share(item)],
     ['Pencil','Rename',()=>rename(item)],
@@ -514,7 +515,8 @@ function share(item){
 $('help').onclick=()=>showDialog('How views work',
   '<p>Open one link per tab or paste several links at once for Grid view. Each platform decides which plays count toward its public totals.</p>'+
   '<h3>Files and direct links</h3><p>Choose Open files or drop videos here. Use Play next for a playlist or Grid view to see several players. Add SRT or VTT subtitles in single view. Use a direct HTTPS video URL or HLS (.m3u8) link for streams. File and link support depends on your browser and the source.</p>'+
-  '<p>Device files and direct links stay out of Saved and History. Closing the page removes these tabs. Direct streams connect to their original host.</p>'+
+  '<p>Device files and direct links stay out of Saved and History. Closing the page removes these tabs. Direct streams connect to their original host.</p>' +
+  '<h3>Playlists and downloads</h3><p>Choose Create playlist to group videos, then open My playlists to play or edit them. Reconnect device files after a refresh. Downloads can save library videos, copies of your files and compatible direct videos. For YouTube or Instagram, check the original post for download options.</p>'+
   '<h3>Mirror tabs</h3><p>Mirror tabs shows several copies of one playback. The copies share a single source and do not generate additional plays or views.</p>'+
   '<h3>'+ytLogo+'YouTube</h3><p>Press Play inside the YouTube player. YouTube may discard plays of the same video across multiple tabs. <a class="helpLink" target="_blank" rel="noopener" href="https://support.google.com/youtube/answer/2991785">Learn more</a></p>'+
   '<h3>'+igLogo+'Instagram</h3><p>Reel views can include plays and replays. If the embed is unavailable, choose Open on Instagram to watch in the app or on the website.</p>'+
@@ -588,7 +590,7 @@ function openLinks(mirror=false,explicit=false){
   }
   openBatch(items,repeats,mirror,false);
 }
-function openBatch(items,repeats,mirror,fromPicker){
+function openBatch(items,repeats,mirror,fromPicker,playlist=false){
   if(demo){
     // Starting a personal session replaces the sample tabs. They can be restored from the menu.
     demo=false;queue=[];current=null;isLoaded=false;
@@ -608,13 +610,20 @@ function openBatch(items,repeats,mirror,fromPicker){
     }
     opened.push(item);
   }
-  if(items.length>1 || added)queue=[...opened,...queue.filter(v=>!opened.includes(v))];
+  if(playlist || items.length>1 || added)queue=[...opened,...queue.filter(v=>!opened.includes(v))];
+  NativeMedia.setPlaylistEnd(playlist?opened.at(-1).key:null);
   if(fromPicker||(items.length===1&&items[0].native))multi=false;
   else if(items.length>1 || (added && queue.length===2))multi=true;
   const copies=items.length===1 && (mirror || repeats>0);
   if(copies)multi=false;
-  input.value='';inputChanged();select(opened[0],false);
+  if(!playlist){input.value='';inputChanged()}
+  select(opened[0],false);
   opened.forEach(fetchTitle);
+  if(playlist){
+    if(current.native)NativeMedia.start();
+    notice(current.native?'Playlist opened':'Playlist opened · Press Play in the '+current.platform+' player');
+    return;
+  }
   if(copies){PlayerMirrors.configure(opened[0],repeats?Math.min(5,repeats+1):5);return}
   if(!multi&&current?.native){
     NativeMedia.start();
@@ -642,3 +651,15 @@ document.querySelectorAll('header a[href^="#"]').forEach(a=>a.onclick=event=>{
 });
 NativeMedia.init();
 fitPlaceholder();applyTheme();renderQueue(true);renderNow();navigate();
+window.PlayMatrixSource={
+  uid:activeAccount?.uid,
+  get items(){return queue},
+  get selected(){return current},
+  play(items){
+    const videos=items.map(item=>{
+      if(item.file)return queue.find(v=>v.file===item.file)||{...NativeMedia.fileItem(item.file),title:item.title};
+      return item.native?item:restore([item])[0];
+    });
+    openBatch(videos,0,false,true,true);
+  }
+};
