@@ -217,3 +217,17 @@ a.guestLogin:hover{box-shadow:inset 0 0 0 1px var(--accent)}
 .viewerLogin #privateSignIn{width:100%;margin-top:8px;padding:10px;font-weight:700;white-space:normal}
 .viewerLogin .setupLink{background:transparent}
 .viewerLogin .loginHelp{margin-top:10px;padding-top:12px}
+
+#historySync{display:flex;gap:10px;align-items:center;margin:0 0 16px;padding:12px 15px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:.94rem}
+#historySync>div{flex:1;min-width:0;overflow-wrap:anywhere}
+#historySync [data-icon],#syncTitle,#syncLink{color:var(--accent)}
+#syncDetail{color:var(--sub);margin-left:8px}
+#syncLink{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+#historySync[data-state=error] #syncTitle,#historySync[data-state=error] [data-icon]{color:var(--error)}
+#historySync[data-state=saved]{background:var(--accent-bg);border-color:var(--active)}
+main:has(#player[hidden]) #historySync,main:has(#libraryScreen[hidden]) #historySync{display:none}
+@media(max-width:650px){
+  #historySync{display:grid;align-items:start;grid-template-columns:20px minmax(0,1fr);gap:6px 10px}
+  #syncDetail{display:block;margin:2px 0 0}
+  #syncLink{grid-column:2;justify-self:start}
+}

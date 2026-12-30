@@ -47,6 +47,7 @@ const context=vm.createContext({
       return {ok:true,json:async()=>({items:visible?[{name:'Viewer A',email:'viewer@example.org',accountNumber:2,kind:'video',id:'M7lc1UVf-VE',title:'<script>Sample',href:'https://www.youtube.com/watch?v=M7lc1UVf-VE',played:now}]:[],now,limit:12,total:visible?13:0,viewers:visible?2:0})};
     }
     if(path==='/api/seen')return {status:200,ok:true,json:async()=>({uid:owner.uid})};
+    if(['/api/history?account=1','/api/history?account=3'].includes(path))return {ok:true,json:async()=>({history:[]})};
     if(path==='/api/history?account=2')return {ok:true,json:async()=>({history:[
       {kind:'library',id:'id',href:'/library?v=id',played:now,title:'<img>Portrait'}
     ]})};
@@ -67,11 +68,23 @@ async function run(){
   assert.equal(ui.gmailCount.textContent,'7');
   assert.equal(ui.people.children.length,12);
   assert.equal(ui.people.children[0].children[4].children[0].textContent,'Owner');
+  const showHistory=index=>ui.people.children[index].children[0].children[0].children[1].children[2].onclick();
+  await showHistory(0);
+  assert(!ui.watchHelp.hidden&&!ui.checkMine.hidden);
+  assert.match(ui.watchHint.textContent,/History saved/);
+  await ui.refreshWatch.onclick();
+  assert.equal(calls.at(-1),'/api/history?account=1');
+  ui.watchClose.onclick();
+  await showHistory(2);
+  assert(ui.checkMine.hidden&&!ui.watchHelp.hidden);
+  assert.match(ui.watchHint.textContent,/This viewer/);
+  ui.watchClose.onclick();
   ui.later.onclick();assert.equal(ui.people.children.length,2);
   ui.gmail.onclick();assert.equal(ui.people.children.length,7);
   assert.equal(ui.people.children[0].children[0].children[0].children[1].children[0].textContent,'<script>Example</script>');
   await ui.people.children[0].children[0].children[0].children[1].children[2].onclick();
   assert(ui.watchDialog.open);
+  assert(ui.watchHelp.hidden);
   assert(ui.watchAccount.textContent.includes('user0@gmail.com'));
   assert.equal(ui.watchRows.children[0].children[0].textContent,'<img>Portrait');
   assert.equal(ui.watchRows.children[0].children[0].href,'/library?v=id');

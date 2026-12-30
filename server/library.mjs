@@ -141,8 +141,14 @@ async function historyApi(request,env,user,url){
     .bind(user.uid,video.kind,video.id,title,now);
   const trim=db.prepare('DELETE FROM playmatrix_history WHERE user_id=? AND rowid NOT IN '+
     '(SELECT rowid FROM playmatrix_history WHERE user_id=? ORDER BY played DESC,video_id LIMIT 100)').bind(user.uid,user.uid);
-  await db.batch([purge,upsert,trim]);
-  return json({ok:true});
+  // Confirm the same row the admin report can actually show. A successful
+  // playback write alone doesn't guarantee a matching signed-in account.
+  const confirm=db.prepare('SELECT h.played FROM playmatrix_history h JOIN playnest_accounts a ON a.user_id=h.user_id '+
+    'WHERE h.user_id=? AND h.kind=? AND h.video_id=? AND h.played>=?').bind(user.uid,video.kind,video.id,now);
+  const result=await db.batch([purge,upsert,trim,confirm]);
+  const saved=result[3].results[0];
+  if(!saved)return json({error:'Could not confirm shared play.'},503);
+  return json({ok:true,played:saved.played});
 }
 
 // Called only after both the hosting identity and owner session checks pass.

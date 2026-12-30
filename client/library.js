@@ -84,10 +84,11 @@
     if(target&&!requested)status('That video is no longer available. Showing the latest upload.');
   }
   function reportPlayback(){
-    const active=valid&&current&&!player.paused&&!player.ended&&player.readyState>=3&&document.visibilityState==='visible';
-    window.watchSharing.playing(active?[{id:current.id,kind:'library',state:'playing'}]:[]);
+    const active=valid&&current&&!player.paused&&!player.ended&&player.readyState>=2&&
+      (player.readyState>=3||player.currentTime>0)&&document.visibilityState==='visible';
+    window.watchSharing.playing(active?[{id:current.id,kind:'library',state:'playing',title:current.title}]:[],current?.id||'');
   }
-  for(const name of ['playing','pause','ended'])player.addEventListener(name,reportPlayback);
+  for(const name of ['playing','timeupdate','pause','ended'])player.addEventListener(name,reportPlayback);
   document.addEventListener('playmatrix-history',reportPlayback);
   player.addEventListener('error',()=>{
     if(current)status('Playback failed. Refresh the library or try another video. Your browser may not support this format.');

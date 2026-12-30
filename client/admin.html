@@ -126,6 +126,7 @@
         <ol id="feedList" aria-label="Most recently shared plays"></ol>
         <div class="noResults" id="feedEmpty" role="status">
           <p id="feedMessage">Loading shared history…</p>
+          <a class="setupLink" id="feedCheck" hidden href="/?check=history" target="_blank" rel="noopener">Check my player</a>
           <button class="secondary" id="feedClear" type="button" hidden>Clear filters</button>
         </div>
         <div class="listFooter">
@@ -147,6 +148,13 @@
     <p id="watchAccount"></p>
     <p class="watchIntro">Last reported play of each video shared by this viewer in the past 7 days. Includes up to 100 YouTube and library videos. Instagram opens are excluded.</p>
     <p id="watchMessage" role="status"></p>
+    <div id="watchHelp" hidden>
+      <p id="watchHint"></p>
+      <div class="historyActions">
+        <a class="setupLink" id="checkMine" href="/?check=history" target="_blank" rel="noopener">Check my player</a>
+        <button id="refreshWatch" type="button" class="secondary">Refresh</button>
+      </div>
+    </div>
     <ol id="watchRows"></ol>
   </dialog>
 </body>

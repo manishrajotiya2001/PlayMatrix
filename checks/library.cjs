@@ -28,7 +28,7 @@ async function test(owner){
     fetch:async(path,opt)=>{
       requests.push(path);
       const reply=data=>({ok:true,status:200,json:async()=>data});
-      if(path==='/api/history'){plays.push({method:opt.method,...JSON.parse(opt.body)});return reply({ok:true})}
+      if(path==='/api/history'){plays.push({method:opt.method,...JSON.parse(opt.body)});return reply({ok:true,played:Date.now()})}
       if(path==='/api/library'&&opt.method==='POST'){
         assert(owner);assert.equal(opt.headers['X-PlayMatrix-Library'],'1');
         return reply({video:{...sample,id:'new',title:decodeURIComponent(opt.headers['X-Video-Title'])}});

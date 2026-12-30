@@ -58,6 +58,13 @@
     </form>
 <!-- end manage -->
     <div id="libraryStatus" role="status" hidden></div>
+<!-- member -->
+    <div id="historySync" hidden>
+      <span data-icon="History" aria-hidden="true"></span>
+      <div role="status" aria-atomic="true"><strong id="syncTitle"></strong><span id="syncDetail"></span></div>
+      <a id="syncLink" href="/#sharing" hidden>Sharing settings</a>
+    </div>
+<!-- end member -->
     <section id="libraryScreen" hidden aria-label="Video player">
       <div class="videoStage">
         <video id="libraryPlayer" playsinline controls preload="metadata" aria-label="Video playback"></video>

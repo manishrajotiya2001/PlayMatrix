@@ -197,3 +197,11 @@
   .portalViews{width:100%}
   .portalViews button{flex:1 1 auto;font-size:.88rem;padding-inline:6px;gap:6px}
 }
+
+#watchHelp{border-radius:12px;padding:14px 16px;background:var(--raised)}
+#watchHelp p{margin:0;font-size:.94rem;color:var(--sub)}
+#watchHint:empty{display:none}
+.historyActions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#watchHint:not(:empty)+.historyActions{margin-top:12px}
+#watchHelp .secondary{background:var(--panel);min-height:40px}
+#feedCheck{margin-top:12px}

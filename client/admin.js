@@ -118,15 +118,32 @@
       }
       byId('watchMessage').textContent=data.history.length?'':'No shared plays in the last 7 days.';
       byId('watchMessage').hidden=Boolean(data.history.length);
+      byId('watchHelp').hidden=Boolean(data.history.length);
+      if(!data.history.length){
+        const self=Boolean(record.isSelf);
+        byId('checkMine').hidden=!self;
+        byId('watchHint').textContent=self?
+          'Play a YouTube or library video inside PlayMatrix with history sharing on. Look for “History saved” in the player, then refresh here.':
+          'This viewer needs to share watch history and play a YouTube or library video inside PlayMatrix. Opening a link or watching on YouTube won’t add a play. Earlier private plays stay private.';
+      }
     }catch{
       if(!current())return;
       byId('watchRows').replaceChildren();
       byId('watchRows').dataset.snapshot='';
       byId('watchMessage').hidden=false;
-      byId('watchMessage').textContent='Couldn’t load watch history. Close and reopen to try again.';
+      byId('watchMessage').textContent='Couldn’t load watch history. Try refreshing.';
+      byId('watchHelp').hidden=false;
+      byId('checkMine').hidden=true;
+      byId('watchHint').textContent='';
     }
   }
+  byId('refreshWatch').onclick=async()=>{
+    byId('refreshWatch').disabled=true;
+    byId('watchMessage').textContent='Checking for shared plays…';
+    try{await loadHistory()}finally{byId('refreshWatch').disabled=false}
+  };
   function showHistory(record){
+    byId('watchHelp').hidden=true;
     historyTarget=record;
     byId('watchAccount').textContent=[record.name,record.email].filter(Boolean).join(' · ');
     byId('watchMessage').textContent='Loading shared plays…';
@@ -253,6 +270,7 @@
     byId('feedPages').hidden=true;
     byId('feedEmpty').hidden=false;
     byId('feedClear').hidden=true;
+    byId('feedCheck').hidden=true;
     byId('feedMessage').textContent=message;
   }
   async function loadReport(pulse=false){
@@ -284,7 +302,8 @@
       byId('feedEmpty').hidden=total>0;
       const filtered=Boolean(query)||kind!=='all';
       byId('feedClear').hidden=!filtered;
-      byId('feedMessage').textContent=filtered?'No shared videos match your search.':'No shared plays yet. Signed-in viewers can choose to share watch history under Account → Activity & history.';
+      byId('feedCheck').hidden=filtered||total>0;
+      byId('feedMessage').textContent=filtered?'No shared videos match your search.':'No shared plays yet. Only videos played inside PlayMatrix with history sharing on appear here.';
       byId('updated').textContent='Updated '+formatTime.format(data.now);
       if(historyDialog.open)await loadHistory();
     }catch{

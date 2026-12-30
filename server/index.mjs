@@ -208,9 +208,12 @@ export default {
     if(path==='/install'||path==='/install/')return html(assets['/install.html'].body,head);
     const admin=['/admin','/admin/','/admin.html'].includes(path);
     const library=path==='/library'||path==='/library/';
+    // The history check follows normal sign-in and never changes sharing itself.
+    const check=url.searchParams.get('check')==='history';
+    if(path==='/'&&check&&!user)return Response.redirect(new URL('/signin?check=history',url),303);
     if(path==='/signin'){
       const video=url.searchParams.get('v');
-      const next=url.searchParams.get('page')==='library'?'/library'+(videoId.test(video||'')?'?v='+video:''):'/';
+      const next=check?'/?check=history':url.searchParams.get('page')==='library'?'/library'+(videoId.test(video||'')?'?v='+video:''):'/';
       if(user)return Response.redirect(new URL(next,url),303);
       const page=html(loginPage.replaceAll('return_to=%2F"', 'return_to='+encodeURIComponent(next)+'"'),head);
       page.headers.set('content-security-policy',"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");

@@ -15,7 +15,7 @@ const yt=add('https://www.youtube.com/shorts/M7lc1UVf-VE?si=secret','Private nam
 const reel=add('https://www.instagram.com/reel/C3XrIkehuO2/?igsh=secret','');
 ui.viewing.querySelectorAll=sel=>{assert.equal(sel,'iframe.playerFrame');return frames.filter(f=>f.isConnected)};
 const listeners={},requests=[],scripts=[],players=new Map();
-let observe,tick,status=200,reload=false;
+let observe,tick,sample,status=200,reload=false;
 const document={
   visibilityState:'visible',
   addEventListener:(name,fn)=>{listeners[name]=fn},
@@ -24,7 +24,7 @@ const document={
 const window={
   crypto:{randomUUID:()=> '00112233-4455-4677-8899-aabbccddeeff'},
   addEventListener:document.addEventListener,
-  setInterval:(fn,ms)=>{assert.equal(ms,15000);tick=fn}
+  setInterval:(fn,ms)=>{if(ms===2000)sample=fn;else{assert.equal(ms,15000);tick=fn}}
 };
 const context=vm.createContext({
   $:id=>{assert(ui[id],id);return ui[id]},activeAccount:{uid:'own-id',email:'hidden@invalid.test'},
@@ -52,7 +52,7 @@ async function run(){
   assert.deepEqual(latest().items.map(i=>i.state),['open','open']);
   window.YT={Player:class{
     constructor(frame,{events}){this.events=events;players.set(frame,this)}
-    getPlayerState(){return -1}
+    getPlayerState(){return this.state??-1}
     getVideoUrl(){return this.url}
     destroy(){this.destroyed=true}
   }};
@@ -60,8 +60,10 @@ async function run(){
   const player=players.get(yt);
   assert.equal(players.size,1);
   player.events.onReady({target:player});
-  player.events.onStateChange({data:1});
+  player.state=1;
+  sample();
   assert.deepEqual(latest().items.map(i=>i.state),['playing','open']);
+  player.events.onStateChange({data:1});
   player.events.onStateChange({data:2});
   assert.equal(latest().items[0].state,'paused');
   player.events.onStateChange({data:0});
@@ -72,7 +74,7 @@ async function run(){
   document.visibilityState='hidden';await listeners.visibilitychange();
   assert.deepEqual(latest().items,[]);assert.equal(latest().options.keepalive,true);
   const previous=requests.length;
-  await tick();player.events.onStateChange({data:2});assert.equal(requests.length,previous);
+  await tick();player.state=2;player.events.onStateChange({data:2});assert.equal(requests.length,previous);
   document.visibilityState='visible';await listeners.visibilitychange();
   assert.equal(latest().items[0].state,'paused');
   yt.isConnected=false;await observe();assert(player.destroyed);

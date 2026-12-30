@@ -71,7 +71,11 @@ async function page(path,actor=false,stored=new Map(),tab=new Map()){
   const get=id=>nodes.get(id)||null;
   const matchMedia=()=>({matches:false});
   const events=new Map();
-  const window={crypto:webcrypto,scrollTo(){},matchMedia,addEventListener(){},setInterval(){if(!actor)throw Error('Guest polling')}};
+  const timers=new Map();
+  const window={crypto:webcrypto,scrollTo(){},matchMedia,addEventListener(){},setInterval(fn,ms){
+    if(!actor)throw Error('Guest polling');
+    timers.set(ms,fn);
+  }};
   window.top=window;
   const document={getElementById:get,documentElement:root,body:new Element('body'),visibilityState:'visible',createElement:t=>new Element(t),
     querySelectorAll:()=>[],querySelector:s=>s.includes('playnest-account')&&meta?{content:meta}:s.includes('theme-color')?{}:null,
@@ -95,7 +99,7 @@ async function page(path,actor=false,stored=new Map(),tab=new Map()){
     vm.runInContext(await asset.text(),context,{filename:url});
   }
   await settle();
-  return {html,requests,storageKeys,get,location,context};
+  return {html,requests,storageKeys,get,location,context,timers};
 }
 async function main(){
   worker=(await import('data:text/javascript;base64,'+fs.readFileSync('dist/server/index.js').toString('base64'))).default;
@@ -160,6 +164,8 @@ async function main(){
   playing.readyState=4;playing.paused=false;
   playing.events.playing();await settle();
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM playmatrix_history').get().n,1);
+  assert.equal(collection.get('syncTitle').textContent,'History saved');
+  assert(collection.get('syncLink').hidden);
   const off=await page('/','viewer',preferences);
   off.get('toggleBoth').onclick();
   const savedOff=await page('/library','viewer',preferences);
@@ -314,6 +320,93 @@ async function main(){
   assert(setup.requests.every(r=>!r.body?.includes(password)));
   assert.equal(setup.get('adminPassword').value,'');
   assert.match(await (await request('/admin',{},true)).text(),/src="\/admin.js"/);
+  // Load the actual player, observe a real app iframe in the test DOM,
+  // simulate a missed YouTube event and a transient failure, then read the
+  // resulting play through both protected routes on the bundled server.
+  const checkPath='/?check=history';
+  const anonymous=await request(checkPath);
+  assert.equal(anonymous.status,303);
+  assert.equal(anonymous.headers.get('location'),origin+'/signin?check=history');
+  assert.match(await (await request('/signin?check=history')).text(),/return_to=%2F%3Fcheck%3Dhistory/);
+  const test=await page(checkPath,true);
+  assert(!test.get('historySync').hidden);
+  assert.equal(test.get('syncTitle').textContent,'History sharing is on');
+  const {context:c,get:el,timers}=test;
+  let status=-1,events,attempts=0;
+  const delays=[];
+  c.setTimeout=fn=>delays.push(fn);
+  const normalFetch=c.fetch;
+  c.fetch=async (url,opts)=>{
+    if(url==='/api/history'&&opts.method==='POST'&&++attempts===1)return new Response(null,{status:503});
+    return normalFetch(url,opts);
+  };
+  c.window.YT={Player:class {
+    constructor(frame,opts){events=opts.events}
+    getPlayerState(){return status}
+  }};
+  vm.runInContext('loadPlayer(true)',c);
+  const frame=el('stage').lastElementChild;
+  assert.match(frame.src,/enablejsapi=1/);
+  frame.isConnected=true;
+  el('viewing').querySelectorAll=()=>[frame];
+  await timers.get(15000)();
+  assert.equal(attempts,0);
+  status=1;
+  timers.get(2000)();
+  await settle();
+  assert.equal(el('syncTitle').textContent,'Retrying history save…');
+  assert.equal(attempts,1);
+  delays.pop()();
+  await settle();
+  assert.equal(attempts,2);
+  assert.equal(el('syncTitle').textContent,'History saved');
+  assert.equal(el('syncLink').href,'/admin#history');
+  events.onStateChange({data:1});
+  await settle();
+  assert.equal(attempts,2);
+  const directory=await (await request('/api/accounts?live=1',{},true)).json();
+  const ownRow=directory.accounts.find(r=>r.isSelf);
+  const ownerHistory=await (await request('/api/history?account='+ownRow.accountNumber,{},true)).json();
+  assert.equal(ownerHistory.history.length,1);
+  assert.equal(ownerHistory.history[0].id,vm.runInContext('current.id',c));
+  const reportData=await (await request('/api/admin/history',{method:'POST',headers:{
+    'content-type':'application/json','x-playmatrix-admin':'1'},body:'{}'},true)).json();
+  assert(reportData.items.some(item=>item.accountNumber===ownRow.accountNumber&&item.id===ownerHistory.history[0].id));
+  const without=await page(checkPath,'viewer',preferences);
+  assert.equal(without.get('syncTitle').textContent,'History sharing is off');
+  assert(!without.get('syncLink').hidden);
+  assert(!without.requests.some(r=>r.url==='/api/history'));
+  events.onError();
+  await settle();
+  assert.equal(el('syncTitle').textContent,'Playback unconfirmed');
+  assert.equal(attempts,2);
+  // An HTTP 200 with no database receipt is not a successful save.
+  // Opting out must also invalidate the pending retry, even after re-enabling.
+  let unverified=0;
+  c.fetch=async (url,opts)=>{
+    if(url==='/api/history'&&opts.method==='POST'){
+      unverified++;
+      return Response.json({ok:true});
+    }
+    return normalFetch(url,opts);
+  };
+  events.onStateChange({data:1});
+  await settle();
+  assert.equal(unverified,1);
+  assert.equal(el('syncTitle').textContent,'Retrying history save…');
+  el('sharePlays').checked=false;el('sharePlays').onchange();
+  events.onStateChange({data:2});
+  el('sharePlays').checked=true;el('sharePlays').onchange();
+  delays.pop()();
+  await settle();
+  assert.equal(unverified,1);
+  assert.equal(el('syncTitle').textContent,'History sharing is on');
+  events.onStateChange({data:1});
+  await settle();
+  for(let i=0;i<2;i++){delays.pop()();await settle()}
+  assert.equal(unverified,4);
+  assert.equal(el('syncTitle').textContent,'Couldn’t save history');
+  console.log('Confirmed player events, missed events, retries, database receipt, per-account and centralized reports, off state and playback error.');
   const session=cookie;cookie='';
   const challenge=await page('/admin',true);
   assert.equal(challenge.get('unlockForm').dataset.action,'unlock');
