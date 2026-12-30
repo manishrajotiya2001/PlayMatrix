@@ -1,7 +1,7 @@
 'use strict';
 
-// Browser-local choices are scoped to the signed-in account. Preselect both
-// in the first-use dialog, but publish only choices the viewer has confirmed.
+// The same proposed defaults apply to new and returning signed-in viewers.
+// Only confirmed choices drive reporting. Keep earlier choices until reviewed.
 (function(){
   const byId=id=>document.getElementById(id);
   const account=JSON.parse(decodeURIComponent(document.querySelector('meta[name=playnest-account]').content));
@@ -10,7 +10,8 @@
   const library=Boolean(byId('libraryProfile'));
   const warn=byId('prefsWarning');
   const choice=byId('sharingChoice'),liveOption=byId('defaultLive'),historyOption=byId('defaultHistory');
-  const confirm=byId('enableSharing');
+  const confirm=byId('enableSharing'),keep=byId('declineSharing');
+  const defaults={live:true,history:true};
   function read(){
     try{
       const saved=JSON.parse(localStorage.getItem(key));
@@ -22,7 +23,8 @@
   const active=()=>state||{uid:account.uid,live:false,history:false};
   function updateAction(){
     const live=liveOption.checked,history=historyOption.checked;
-    confirm.textContent=live&&history?'Share both':live?'Share live activity':history?'Share history':'Save choices';
+    confirm.textContent=live&&history?(state?'Turn both on':'Share both'):
+      live?'Share live activity':history?'Share history':'Turn both off';
   }
   function show(){
     const settings=active();
@@ -39,20 +41,31 @@
       byId('sharingStatus').dataset.active=String(enabled);
       byId('toggleBoth').textContent=live&&settings.history?'Turn both off':'Turn both on';
     }
-    if(!state&&!choice.open){
-      liveOption.checked=true;
-      historyOption.checked=true;
-      byId('sharingIdentity').textContent=account.email||account.name||'this account';
-      updateAction();
-      choice.showModal();
-    }else if(state&&choice.open)choice.close();
+    const review=!state||(!state.reviewedDefaults&&(!state.live||!state.history));
+    if(!review){
+      if(choice.open)choice.close();
+      return;
+    }
+    liveOption.checked=defaults.live;
+    historyOption.checked=defaults.history;
+    byId('sharingIdentity').textContent=account.email||account.name||'this account';
+    byId('choiceHeading').textContent=state?'Review sharing settings':'Share with the owner?';
+    const current=byId('currentSharing');
+    current.hidden=!state;
+    if(state){
+      current.textContent=state.live?'Currently sharing live activity only.':
+        state.history?'Currently sharing watch history only.':'Both settings are currently off.';
+    }
+    keep.textContent=state&&(state.live||state.history)?'Keep my settings':'Keep both off';
+    updateAction();
+    if(!choice.open)choice.showModal();
   }
   function apply(){
     show();
     document.dispatchEvent(new Event('playmatrix-preferences'));
   }
   function save(change){
-    state={uid:account.uid,live:active().live,history:active().history,...change};
+    state={...active(),...change,uid:account.uid,reviewedDefaults:true};
     try{
       localStorage.setItem(key,JSON.stringify(state));
       warn.hidden=true;
@@ -70,8 +83,8 @@
   }
   liveOption.onchange=historyOption.onchange=updateAction;
   confirm.onclick=()=>choose(liveOption.checked,historyOption.checked);
-  byId('declineSharing').onclick=()=>choose(false,false);
-  choice.oncancel=e=>{e.preventDefault();choose(false,false)};
+  keep.onclick=()=>choose(active().live,active().history);
+  choice.oncancel=e=>{e.preventDefault();keep.onclick()};
   if(library){
     byId('libraryIdentity').textContent=account.email||account.name||'Signed in';
     byId('libraryAccount').onclick=()=>byId('libraryProfile').showModal();

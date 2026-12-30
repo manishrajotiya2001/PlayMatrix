@@ -37,6 +37,42 @@ function signedIn(uid,library=false){
   for(const name of (library?['watch','preferences']:['watch','activity','preferences']))vm.runInContext(read(name+'.js'),ctx);
   return {window,ui,requests,emit};
 }
+// Older versions saved just the two choices. Test upgrades from every
+// combination, whether the first page opened is the player or library.
+for(const library of [false,true]){
+  for(const live of [false,true])for(const history of [false,true]){
+    const uid='previous-'+[library,live,history].join('-'),key='playmatrix-sharing-v1:'+uid;
+    const legacy=JSON.stringify({uid,live,history});
+    store.set(key,legacy);
+    const viewer=signedIn(uid,library);
+    assert.equal(viewer.ui.sharingChoice.open,!(live&&history));
+    assert.equal(viewer.window.watchSharing.enabled(),history);
+    assert.equal(viewer.requests.length,Number(live&&!library));
+    assert.equal(store.get(key),legacy);
+    if(live&&history)continue;
+    assert(viewer.ui.defaultLive.checked&&viewer.ui.defaultHistory.checked);
+    assert(!viewer.ui.currentSharing.hidden);
+    assert.equal(viewer.ui.enableSharing.textContent,'Turn both on');
+    if(library)viewer.ui.sharingChoice.oncancel({preventDefault(){}});
+    else viewer.ui.declineSharing.onclick();
+    const unchanged=signedIn(uid,!library);
+    assert(!unchanged.ui.sharingChoice.open);
+    assert.equal(unchanged.window.sharingDefaults.get().live,live);
+    assert.equal(unchanged.window.watchSharing.enabled(),history);
+    store.set(key,legacy);
+    const update=signedIn(uid,library);
+    update.ui.enableSharing.onclick();
+    const updated=signedIn(uid);
+    assert(!updated.ui.sharingChoice.open);
+    assert.equal(updated.ui.liveControls.dataset.sharing,'true');
+    assert(updated.ui.sharePlays.checked);
+    updated.ui.toggleBoth.onclick();
+    const optedOut=signedIn(uid);
+    assert(!optedOut.ui.sharingChoice.open&&!optedOut.requests.length&&!optedOut.ui.sharePlays.checked);
+  }
+}
+store.clear();
+console.log('Returning viewers on both pages can accept the defaults or retain either saved setting without repeat prompts.');
 const one=signedIn('one');
 assert(one.ui.sharingChoice.open);
 assert(one.ui.defaultLive.checked&&one.ui.defaultHistory.checked);

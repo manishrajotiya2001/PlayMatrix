@@ -159,6 +159,20 @@ async function main(){
   assert(!savedOff.get('sharingChoice').open&&!savedOff.get('sharePlays').checked);
   console.log('Signed-in defaults, shared playback and saved opt-out passed on both built pages.');
 
+  const priorPrefs=new Map([['playmatrix-sharing-v1:owner-id',JSON.stringify({uid:'owner-id',live:false,history:false})]]);
+  const returningViewer=await page('/',true,priorPrefs);
+  assert(returningViewer.get('sharingChoice').open);
+  assert(returningViewer.get('defaultLive').checked&&returningViewer.get('defaultHistory').checked);
+  assert.equal(returningViewer.get('currentSharing').textContent,'Both settings are currently off.');
+  assert(!returningViewer.requests.some(r=>['/api/history','/api/live'].includes(r.url)));
+  returningViewer.get('enableSharing').onclick();
+  assert.equal(returningViewer.get('sharingStatus').textContent,'Live and history on');
+  assert.equal(returningViewer.get('liveControls').dataset.sharing,'true');
+  assert(returningViewer.get('sharePlays').checked);
+  const reopened=await page('/library',true,priorPrefs);
+  assert(reopened.get('sharePlays').checked&&!reopened.get('sharingChoice').open);
+  console.log('Returning viewer upgrade passed on built player and library.');
+
   const password=randomUUID();
   const setup=await page('/admin',true);
   const submit=async(screen,value,confirm='')=>{

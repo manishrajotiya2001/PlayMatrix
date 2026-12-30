@@ -50,7 +50,7 @@ const loginPage=`<!doctype html>
     <summary>Phone sign-in asks for a different method?</summary>
     <p>Use the method you originally used for the account shown. If you signed up with Google, choose <strong>Continue with Google</strong> and select that Gmail account.</p>
   </details>
-  <p class="smallNote">The owner can see your visit times and any name or email shared by ChatGPT. Saved links stay on your device. Live activity and watch history are optional. On first use, both are preselected for you to review before sharing.</p>
+  <p class="smallNote">The owner can see your visit times and any name or email shared by ChatGPT. Saved links stay on your device. Live activity and watch history are optional. Both are selected by default for review. You choose what to share.</p>
 </main></body></html>`;
 
 function adminEntry(signedIn){
