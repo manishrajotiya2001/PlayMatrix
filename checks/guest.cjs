@@ -27,7 +27,7 @@ async function request(path,options={},asOwner=false){
   return response;
 }
 const settle=()=>new Promise(done=>setImmediate(done));
-async function page(path,asOwner=false){
+async function page(path,asOwner=false,stored=new Map()){
   const html=await (await request(path,{},asOwner)).text();
   const nodes=new Map(),requests=[],storageKeys=[];
   class Element{
@@ -69,7 +69,7 @@ async function page(path,asOwner=false){
   const location={hash:'',origin,pathname:path,search:'',replace(url){this.to=url}};
   const context=vm.createContext({window,document,location,history:{replaceState(){}},matchMedia,navigator:{},Image:class extends Element{},
     innerWidth:1300,innerHeight:840,URL,URLSearchParams,TextEncoder,crypto:webcrypto,AbortController,AbortSignal,Event,
-    setTimeout(){},clearTimeout(){},localStorage:{getItem(k){storageKeys.push(k);return null},setItem(k){storageKeys.push(k)}},
+    setTimeout(){},clearTimeout(){},localStorage:{getItem(k){storageKeys.push(k);return stored.get(k)||null},setItem(k,value){storageKeys.push(k);stored.set(k,value)}},
     fetch:async(url,opts)=>{
       requests.push({url,body:opts?.body});
       if(url==='/api/search')return Response.json({source:'catalog',videos:[]});
@@ -84,9 +84,26 @@ async function page(path,asOwner=false){
 }
 async function main(){
   worker=(await import('data:text/javascript;base64,'+fs.readFileSync('dist/server/index.js').toString('base64'))).default;
+  const key='playmatrix-guest-v1';
+  const beach={url:'https://www.instagram.com/reel/C3XrIkehuO2/',cover:'bali'};
+  const lights={url:'https://www.instagram.com/reel/DClQcIboJDr/',cover:'lights'};
+  const oldQueue=[{url:'https://youtu.be/fyOVKyaKJq4'},beach,{url:'https://youtu.be/PTvhtkB2Bg0'},lights,{url:'https://youtu.be/2ihYj82mREE'}];
+  const stored=new Map([[key,JSON.stringify({demo:true,key:'ig-C3XrIkehuO2',queue:oldQueue,saved:[beach],history:[lights]})]]);
+  const returning=await page('/',false,stored);
+  const run=src=>vm.runInContext(src,returning.context);
+  assert.equal(returning.get('queueList').children.length,3);
+  assert(run("queue.every(v=>v.platform==='YouTube')&&current.id==='fyOVKyaKJq4'"));
+  assert(run("saved[0].id==='C3XrIkehuO2'&&historyList[0].id==='DClQcIboJDr'"));
+  assert(run("initialTabs({demo:false,queue:[{url:'https://instagram.com/reel/MyVideo/'},...starter]}).length===4"));
+  assert(run("initialTabs({demo:false,queue:[]}).length===0"));
+  assert(run("initialTabs({demo:false,queue:[{url:'https://instagram.com/reel/C3XrIkehuO2/'}]}).length===1"));
+  run('save()');
+  assert.equal(JSON.parse(stored.get(key)).queue.length,3);
+  console.log('Existing sample tabs migrated, personal tabs and collections preserved.');
   const visitor=await page('/');
   const get=visitor.get;
   assert(!get('guestSignIn').hidden);
+  assert.equal(get('queueList').children.length,3);
   assert(!get('adminLink')&&!get('accountPanel'));
   assert.equal(visitor.requests.length,0);
   get('url').value='new punjabi song';

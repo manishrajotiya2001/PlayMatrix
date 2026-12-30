@@ -10,9 +10,7 @@ document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.datase
 
 const starter = [
   ['https://www.youtube.com/watch?v=fyOVKyaKJq4','Switzerland in 4K','Scenic Relaxation','alps','Switzerland 4K – Scenic Relaxation Film'],
-  ['https://www.instagram.com/reel/C3XrIkehuO2/','Diamond Beach, Bali','@theakshaypathak','bali'],
   ['https://www.youtube.com/watch?v=PTvhtkB2Bg0','Tokyo Night Walk','AKI46POV','tokyo','Tokyo Night Walk – Shinjuku in the Rain'],
-  ['https://www.instagram.com/reel/DClQcIboJDr/','Northern Lights','@wanderwithsky','lights'],
   ['https://www.youtube.com/watch?v=2ihYj82mREE','Iceland From Above','Dreamfast','iceland','VAST – Cinematic Drone Flight in Iceland']
 ].map(([url,title,creator,cover,heading])=>({...Media.parse(url),title,creator,cover,heading}));
 const activeAccount=(()=>{
@@ -48,7 +46,22 @@ function restore(list) {
       renamed:!!value.renamed, opened:Number(value.opened)||0}];
   });
 }
-let queue=Array.isArray(data?.queue)?restore(data.queue):starter.map(v=>({...v}));
+const sampleRevision=2;
+function initialTabs(state){
+  const samples=()=>starter.map(item=>({...item}));
+  if(!Array.isArray(state?.queue))return samples();
+  if(state.sampleRevision===sampleRevision)return restore(state.queue);
+  // Earlier versions cached the two featured Reels alongside the other tabs.
+  // Migrate just those samples. Saved videos, history and playlists are separate.
+  const retired=new Map([['ig-C3XrIkehuO2','bali'],['ig-DClQcIboJDr','lights']]);
+  const remaining=state.queue.filter(item=>{
+    const cover=retired.get(Media.parse(item?.url)?.key);
+    return !cover||item.renamed||(state.demo===false&&item.cover!==cover);
+  });
+  if(state.demo&&state.queue.length&&!remaining.length)return samples();
+  return restore(remaining);
+}
+let queue=initialTabs(data);
 let saved=restore(data?.saved), historyList=restore(data?.history);
 let current=queue.find(v=>v.key===data?.key) || queue[0] || null;
 let page='player',theme=data?.theme==='light'?'light':'dark', isLoaded=false;
@@ -57,7 +70,7 @@ let multi=Boolean(data?.multi && queue.length>1);
 let demo=data?.demo ?? !Array.isArray(data?.queue);
 function save() {
   const persistent=queue.filter(v=>!v.native);
-  try {localStorage.setItem(storageKey,JSON.stringify({queue:persistent,saved,history:historyList,key:current?.native?null:current?.key,theme,multi:multi&&persistent.length>1,demo}))}
+  try {localStorage.setItem(storageKey,JSON.stringify({sampleRevision,queue:persistent,saved,history:historyList,key:current?.native?null:current?.key,theme,multi:multi&&persistent.length>1,demo}))}
   catch {$('storageWarning').hidden=false}
 }
 function notice(message) {
