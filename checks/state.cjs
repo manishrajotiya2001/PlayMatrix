@@ -219,4 +219,22 @@ async function testMirrors(){
   }
   console.log('Five-pane startup, denied permission recovery, tab sharing, pop-out, 2–5 synced views, and shutdown checks passed.');
 }
-testMirrors().catch(e=>{console.error(e);process.exitCode=1});
+function testSignedIn(){
+  // The signed-in player must allow the YouTube API to attach without reloading
+  // existing videos or passing any account details to the embed.
+  const signedIn=vm.createContext({...context,location:{hash:'',origin:'https://app.example.org'}});
+  signedIn.document={...context.document,querySelector:sel=>sel==='meta[name=playnest-account]'?
+    {content:encodeURIComponent(JSON.stringify({uid:'local-identity',email:'local@example.org'}))}:base.querySelector(sel)};
+  signedIn.localStorage={getItem:()=>null,setItem(){}};
+  for(const file of ['icons.js','media.js','mirrors.js','app.js'])vm.runInContext(read(file),signedIn);
+  const make=i=>vm.runInContext('mediaFrame(starter['+i+'])',signedIn);
+  const embedded=make(0);
+  const embedLink=new URL(embedded.src);
+  assert.equal(embedLink.searchParams.get('enablejsapi'),'1');
+  assert.equal(embedLink.searchParams.get('origin'),'https://app.example.org');
+  assert.doesNotMatch(embedded.src,/local-identity|local%40/);
+  assert.notEqual(embedded.id,make(2).id);
+  assert.equal(make(1).src,'https://www.instagram.com/reel/C3XrIkehuO2/embed/');
+  console.log('Verified signed-in iframe configuration and isolation.');
+}
+testMirrors().then(testSignedIn).catch(e=>{console.error(e);process.exitCode=1});

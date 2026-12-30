@@ -10,7 +10,11 @@ for(const migration of readdirSync('drizzle').filter(x=>x.endsWith('.sql')).sort
   }
 }
 const env={
-  DB:{prepare(query){
+  DB:{async batch(commands){
+    const result=[];
+    for(const stmt of commands)result.push(await stmt.all());
+    return result;
+  },prepare(query){
     const stmt=sql.prepare(query);
     return {bind(...args){return {run:async()=>stmt.run(...args),all:async()=>({results:stmt.all(...args)})}}}
   }},
@@ -122,6 +126,68 @@ for(const entry of readdirSync('client',{recursive:true,withFileTypes:true})){
   assert.equal(res.status,200);
   assert.deepEqual(Buffer.from(await res.arrayBuffer()),readFileSync(file));
 }
+const livePath='/api/accounts?offset=0&live=1';
+const yt={kind:'shorts',id:'M7lc1UVf-VE',state:'playing',title:'Example Short'};
+const ig={kind:'reel',id:'C3XrIkehuO2',state:'open'};
+const session='00112233-4455-4677-8899-aabbccddeeff';
+const message={uid:visitor.uid,session,sequence:1,items:[yt,ig]};
+const send=(payload={},user=visitor,headers={})=>read('/api/live',user,{
+  method:'POST',body:JSON.stringify({...message,...payload}),
+  headers:{'content-type':'application/json','x-playmatrix-live':'1',...headers}
+});
+const liveList=async()=> (await (await read(livePath,owner)).json()).accounts;
+const mine=async()=> (await liveList()).find(a=>a.isSelf).videos;
+const theirs=async()=> (await liveList()).find(a=>!a.isSelf).videos;
+assert.equal((await read(livePath)).status,401);
+assert.equal((await read(livePath,visitor)).status,403);
+assert.equal((await read(livePath,visitor,{headers:{'x-owner':'true'}})).status,403);
+assert.equal((await read(livePath,owner,{}, {DB:env.DB})).status,403);
+assert.equal((await read('/api/live',visitor)).status,405);
+assert.equal((await send({},null)).status,401);
+assert.equal((await send({uid:owner.uid})).status,403);
+assert.equal((await send({},visitor,{'x-playmatrix-live':''})).status,403);
+assert.equal((await send({},visitor,{'sec-fetch-site':'cross-site'})).status,403);
+assert.equal((await send({},visitor,{'content-type':'text/plain'})).status,403);
+assert.equal((await send({title:'a'.repeat(8300)})).status,413);
+for(const data of [{items:[{...ig,state:'playing'}]},{sequence:0},{items:[null]},{items:[yt,yt]},
+   {items:[yt,ig,yt,ig,yt]},{session:'guess'},{items:[{...yt,id:'//bad.site/'}]},
+   {items:[{...yt,kind:'constructor'}]},{items:[{...yt,state:'watched'}]}]){
+  assert.equal((await send(data)).status,400);
+}
+assert.deepEqual(await theirs(),[]);
+const ok=await send({items:[{...yt,href:'javascript:alert(1)',email:owner.email,token:'private'},ig],owner:true});
+assert.equal(ok.status,200);
+assert.deepEqual(await ok.json(),{ok:true});
+assert.deepEqual(await mine(),[]);
+assert.deepEqual(await theirs(),[
+  {...yt,href:'https://www.youtube.com/shorts/M7lc1UVf-VE'},
+  {...ig,title:'',href:'https://www.instagram.com/reel/C3XrIkehuO2/'}
+]);
+assert.equal((await read(livePath,visitor)).status,403);
+assert(!JSON.stringify(await (await read('/api/accounts',owner)).json()).includes(yt.id));
+assert(!(await (await read('/',visitor)).text()).includes(yt.id));
+assert.equal((await send({uid:owner.uid,items:[ig]},owner)).status,200);
+assert.equal((await mine()).length,1);
+assert.equal((await theirs()).length,2);
+await send({sequence:2,items:[{...yt,state:'paused'}]});
+assert.equal((await theirs())[0].state,'paused');
+assert.equal((await theirs()).length,1);
+await send({sequence:3,items:[]});
+await send({sequence:2});
+assert.deepEqual(await theirs(),[]);
+assert.equal(sql.prepare('SELECT videos FROM playnest_live WHERE user_id=?').get(visitor.uid).videos,null);
+assert.equal((await mine()).length,1);
+await send({sequence:4});
+await send({session:'10112233-4455-4677-8899-aabbccddeeff',sequence:1,items:[ig]});
+await send({sequence:5,items:[]});
+assert.equal((await theirs()).length,1);
+time+=44999;
+assert.equal((await theirs()).length,1);
+time+=1;
+assert.deepEqual(await theirs(),[]);
+assert.deepEqual(await mine(),[]);
+assert.equal(sql.prepare('SELECT count(*) n FROM playnest_live').get().n,0);
+console.log('Live API passed owner-only reads, session binding, validation, opt-out, ordering, expiry and cleanup.');
 for(let i=0;i<100;i++)await read('/api/seen',{uid:'guest'+i,email:'g'+i+'@example.org'},options);
 const first=await (await read('/api/accounts',owner)).json();
 assert.equal(first.accounts.length,100);

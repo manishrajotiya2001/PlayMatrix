@@ -41,10 +41,11 @@
 .sortBox select:focus-visible{outline:2px solid var(--accent)}
 .sortBox [data-icon]{position:absolute;right:10px;top:50%;transform:translateY(-50%);pointer-events:none}
 #accounts{width:100%;border-collapse:collapse;text-align:left;table-layout:fixed}
-#accounts th{padding:14px 20px;color:var(--sub);font-size:.9rem;font-weight:400;background:var(--bar);border-block:1px solid var(--line)}
-#accounts th:first-child{width:36%;padding-left:24px}
-#accounts th:last-child{width:15%}
-#accounts td{padding:18px 20px;vertical-align:middle;overflow-wrap:anywhere}
+#accounts th{padding:14px 12px;color:var(--sub);font-size:.9rem;font-weight:400;background:var(--bar);border-block:1px solid var(--line)}
+#accounts th:first-child{width:29%;padding-left:24px}
+#accounts th:nth-child(2){width:29%}
+#accounts th:last-child{width:12%}
+#accounts td{padding:18px 12px;vertical-align:middle;overflow-wrap:anywhere}
 #accounts td:first-child{padding-left:24px}
 #accounts tr+tr{border-top:1px solid var(--line)}
 .accountCell{gap:12px}
@@ -92,6 +93,8 @@
  .signout{padding:6px}
  .adminPage main{padding-top:26px}
  .adminPage .accountCell .accountAvatar{display:grid}
+}
+@media(max-width:860px){
  #accounts,#accounts tbody{display:block}
  #accounts thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  #accounts tr{display:grid;grid-template-columns:1fr 1fr;gap:15px;padding:18px}
@@ -118,4 +121,31 @@
  .sortBox,.sortBox select{width:100%}
  .accountLine{font-size:.94rem}
  .accountCell .profileText>span{font-size:.86rem}
+}
+.liveFilters,.scopeButtons,.liveMeta{display:flex;align-items:center;flex-wrap:wrap}
+.liveFilters{gap:12px 18px;padding:0 24px 19px}
+.scopeButtons{gap:8px}
+.scopeButtons button{padding:7px 12px;min-height:36px;gap:7px;border-radius:22px;color:var(--sub);background:var(--raised);border:1px solid var(--edge);font-size:.89rem}
+.scopeButtons button:hover{color:var(--text);border-color:var(--dim)}
+.scopeButtons button[aria-pressed=true]{background:var(--accent-bg);color:var(--accent);border-color:var(--accent)}
+.scopeButtons button span:last-child{font-variant-numeric:tabular-nums}
+.signal{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+#liveHint,.noVideo{font-size:.9rem;color:var(--sub)}
+#liveHint{flex:1 1 310px}
+.liveVideo+.liveVideo{border-top:1px solid var(--line);padding-top:11px;margin-top:11px}
+.liveMeta{gap:8px;font-size:.82rem;color:var(--sub);margin-bottom:5px}
+.videoState{background:var(--raised);color:var(--text);border-radius:6px;padding:2px 8px;font-weight:700;font-size:.79rem}
+.videoState.playing{color:var(--accent);background:var(--accent-bg)}
+.mediaTitle{font-size:.94rem;font-weight:700;line-height:1.38;overflow-wrap:anywhere;display:inline}
+.mediaTitle:hover{color:var(--accent);text-decoration:underline}
+.mediaTitle .icon{display:inline-block;vertical-align:-1px;width:14px;height:14px;margin-left:5px;color:var(--sub)}
+@media(max-width:860px){
+ .liveFilters{padding-inline:18px}
+ #accounts td.videoCell{grid-row:2;grid-column:1/-1;padding:12px 0;border-block:1px solid var(--line)}
+ #accounts td.videoCell::before{margin-bottom:6px}
+ #accounts td{min-width:0}
+}
+@media(max-width:490px){
+ .liveFilters{padding:0 16px 15px}
+ .scopeButtons button{padding:6px 10px;font-size:.85rem}
 }

@@ -38,8 +38,10 @@ const context=vm.createContext({
     assert.equal(options.cache,'no-store');
     if(failure)return {status:failure,ok:false};
     if(path==='/api/seen')return {status:200,ok:true,json:async()=>({uid:owner.uid})};
-    const offset=Number(path.split('=')[1]);
-    const accounts=all.slice(offset,offset+10);
+    const params=new URL(path,'https://app.example.org').searchParams;
+    assert.equal(params.get('live'),'1');
+    const offset=Number(params.get('offset'));
+    const accounts=structuredClone(all.slice(offset,offset+10));
     return {status:200,ok:true,json:async()=>({now,accounts,next:offset+10<all.length?offset+10:null})};
   }
 });
@@ -52,7 +54,7 @@ async function run(){
   assert.equal(ui.newCount.textContent,'7');
   assert.equal(ui.gmailCount.textContent,'7');
   assert.equal(ui.people.children.length,12);
-  assert.equal(ui.people.children[0].children[3].children[0].textContent,'Owner');
+  assert.equal(ui.people.children[0].children[4].children[0].textContent,'Owner');
   ui.later.onclick();assert.equal(ui.people.children.length,2);
   ui.gmail.onclick();assert.equal(ui.people.children.length,7);
   assert.equal(ui.people.children[0].children[0].children[0].children[1].children[0].textContent,'<script>Example</script>');
@@ -63,9 +65,40 @@ async function run(){
   ui.new.onclick();assert.equal(ui.people.children.length,7);
   ui.sort.value='old';ui.sort.onchange();
   assert.equal(ui.people.children[0].children[0].children[0].children[1].children[0].textContent,'Sample 6');
+  ui.all.onclick();
+  assert.equal(ui.othersTotal.textContent,'13');
+  assert.equal(ui.sharedTotal.textContent,'0');
+  ui.othersOnly.onclick();
+  assert.equal(ui.resultCount.textContent,'1–12 of 13 accounts');
+  ui.sharedOnly.onclick();
+  assert.equal(ui.people.children.length,0);
+  assert.match(ui.emptyText.textContent,/sharing videos/);
+  all[0].videos=[{kind:'video',id:'M7lc1UVf-VE',title:'Owner demo',state:'paused',href:'https://www.youtube.com/watch?v=M7lc1UVf-VE'}];
+  all[2].videos=[
+    {kind:'shorts',id:'PTvhtkB2Bg0',title:'<img>Tokyo',state:'playing',href:'https://www.youtube.com/shorts/PTvhtkB2Bg0'},
+    {kind:'reel',id:'DClQcIboJDr',title:'',state:'open',href:'https://www.instagram.com/reel/DClQcIboJDr/'}
+  ];
+  await interval();
+  assert.equal(ui.people.children.length,1);
+  assert.equal(ui.sharedTotal.textContent,'1');
+  const videos=ui.people.children[0].children[1].children;
+  assert.equal(videos.length,2);
+  assert.equal(videos[0].children[0].children[0].textContent,'Playing');
+  assert.equal(videos[0].children[1].textContent,'<img>Tokyo');
+  assert.equal(videos[0].children[1].rel,'noopener noreferrer');
+  assert.equal(videos[0].children[1].href,all[2].videos[0].href);
+  assert.equal(videos[1].children[0].children[0].textContent,'Open');
+  assert.equal(videos[1].children[1].textContent,'DClQcIboJDr');
+  ui.othersOnly.onclick();
+  assert.equal(ui.sharedTotal.textContent,'2');
+  ui.query.value='tokyo';ui.query.oninput();assert.equal(ui.people.children.length,1);
+  ui.query.value='M7lc1UVf-VE';ui.query.oninput();assert.equal(ui.people.children.length,1);
+  ui.all.onclick();
   failure=503;await ui.reloadData.onclick();assert.equal(ui.error.hidden,false);
+  assert.equal(ui.sharedTotal.textContent,'–');
+  assert.equal(ui.people.children[0].children[1].children[0].textContent,'Update unavailable');
   failure=null;await interval();assert.equal(ui.error.hidden,true);
   failure=403;await interval();assert.equal(ui.people.children.length,0);assert.equal(replacement,'/admin');
-  console.log('Admin UI tests passed for owner entry, activity totals, filters, sorting, pagination, refresh and session expiry.');
+  console.log('Admin UI tests passed for owner entry, video status, links, viewer filters, activity totals, sorting, pagination, refresh and session expiry.');
 }
 run().catch(e=>{console.error(e);process.exitCode=1});

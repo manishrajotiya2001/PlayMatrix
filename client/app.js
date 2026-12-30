@@ -106,6 +106,8 @@ function renderNow() {
   $('original').onclick=()=>recordOpen(item);
 }
 // Keep a single native frame per visible video. Layout changes never autoplay.
+const frameMedia=new WeakMap();
+let frameId=0;
 function mediaFrame(item){
   const frame=document.createElement('iframe');
   frame.title=item.platform+' player — '+title(item);
@@ -113,7 +115,14 @@ function mediaFrame(item){
   frame.referrerPolicy='strict-origin-when-cross-origin';
   frame.allow='accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
   frame.allowFullscreen=true;
-  frame.src=Media.embed(item);
+  const src=new URL(Media.embed(item));
+  if(activeAccount && item.platform==='YouTube'){
+    frame.id='video-frame-'+(++frameId);
+    src.searchParams.set('enablejsapi','1');
+    src.searchParams.set('origin',location.origin);
+  }
+  frameMedia.set(frame,item);
+  frame.src=src.href;
   return frame;
 }
 let wallSignature='';
@@ -474,7 +483,7 @@ function rename(item){
   };
 }
 function share(item){
-  showDialog('Share video','<p>Share the original '+item.platform+' link. Your tabs and history stay private.</p><div class="copyRow"><input class="textInput" readonly aria-label="Original video link" id="shareLink"><button class="primary" id="copyLink">'+icon('Copy')+'Copy</button></div>'+
+  showDialog('Share video','<p>Share the original '+item.platform+' link. This link includes only the selected video.</p><div class="copyRow"><input class="textInput" readonly aria-label="Original video link" id="shareLink"><button class="primary" id="copyLink">'+icon('Copy')+'Copy</button></div>'+
     (typeof navigator.share==='function'?'<button class="secondary" id="nativeShare">'+icon('Share2')+'Share through another app</button>':'')+
     '<p role="status" id="copyStatus" hidden></p>');
   const link=$('shareLink');link.value=item.url;link.onclick=()=>link.select();

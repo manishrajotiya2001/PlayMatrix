@@ -32,6 +32,8 @@
   const formatTime=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'});
   const pageSize=12;
   let rows=[],now=0,filter='all',page=0,loading=false,expired=false;
+  let others=false,shared=false,unavailable=false,displayed='';
+  const isSharing=r=>Boolean(r.videos?.length);
   const filters={
     all:()=>true,
     recent:r=>r.lastSeen>=now-120000,
@@ -40,6 +42,7 @@
   };
   const names={all:'Signed-in accounts',recent:'Active in the last 2 minutes',new:'New in the last 7 days',gmail:'Gmail accounts'};
   const orders={
+    live:(a,b)=>Number(isSharing(b))-Number(isSharing(a))||b.lastSeen-a.lastSeen,
     active:(a,b)=>b.lastSeen-a.lastSeen,
     new:(a,b)=>b.firstSeen-a.firstSeen,
     old:(a,b)=>a.firstSeen-b.firstSeen,
@@ -59,6 +62,32 @@
     date.append(node('span',formatTime.format(ms)+(active?' · Recent':''),active?'recently':''));
     td.append(date);return td;
   }
+  const types={shorts:'YouTube Short',video:'YouTube',reel:'Instagram Reel',p:'Instagram post',tv:'Instagram video'};
+  const statuses={playing:'Playing',paused:'Paused',open:'Open'};
+  function videoCell(record){
+    const cell=node('td',null,'videoCell');
+    cell.dataset.label='Video activity';
+    if(!isSharing(record)){
+      cell.append(node('span',unavailable?'Update unavailable':'No live video shared','noVideo'));
+      return cell;
+    }
+    for(const item of record.videos){
+      const box=node('div',null,'liveVideo');
+      const meta=node('div',null,'liveMeta');
+      meta.append(node('span',statuses[item.state],'videoState '+item.state),node('span',types[item.kind]));
+      const link=node('a',item.title||item.id,'mediaTitle');
+      link.href=item.href;
+      link.target='_blank';
+      link.rel='noopener noreferrer';
+      link.title=item.href;
+      const arrow=node('span',null);
+      arrow.innerHTML=svg('ExternalLink');
+      link.append(arrow);
+      box.append(meta,link);
+      cell.append(box);
+    }
+    return cell;
+  }
   function accountRow(record){
     const tr=node('tr',null);
     const first=node('td',null);
@@ -72,7 +101,7 @@
     cell.append(avatar,who);first.append(cell);
     const role=node('td',null);
     role.append(node('span',record.isSelf?'Owner':'Visitor',record.isSelf?'roleTag':'roleTag member'));
-    tr.append(first,dateCell(record.firstSeen,'First seen',false),dateCell(record.lastSeen,'Last seen',filters.recent(record)),role);
+    tr.append(first,videoCell(record),dateCell(record.firstSeen,'First seen',false),dateCell(record.lastSeen,'Last seen',filters.recent(record)),role);
     return tr;
   }
   function render(){
@@ -82,27 +111,53 @@
       byId(key).setAttribute('aria-pressed',String(key===filter));
     }
     const q=byId('query').value.trim().toLowerCase();
-    const filtered=rows.filter(r=>filters[filter](r)&&((r.name||'')+' '+r.email).toLowerCase().includes(q));
-    filtered.sort(orders[byId('sort').value]||orders.active);
+    const base=rows.filter(r=>filters[filter](r)&&(
+      ((r.name||'')+' '+r.email).toLowerCase().includes(q)||
+      r.videos?.some(v=>[v.title,v.href,v.id,types[v.kind]].join(' ').toLowerCase().includes(q))
+    ));
+    const scoped=base.filter(r=>!others||!r.isSelf);
+    const filtered=scoped.filter(r=>!shared||isSharing(r));
+    const sharingCount=scoped.filter(isSharing).length;
+    byId('othersOnly').setAttribute('aria-pressed',String(others));
+    byId('sharedOnly').setAttribute('aria-pressed',String(shared));
+    byId('othersTotal').textContent=String(base.filter(r=>!r.isSelf).length);
+    byId('sharedTotal').textContent=unavailable?'–':String(sharingCount);
+    byId('liveHint').textContent=unavailable?'Live video activity is unavailable.':
+      sharingCount?'Select a video to open the original in a new tab.':
+      'Viewers can select “Share activity” in the player to show you their current videos.';
+    filtered.sort(orders[byId('sort').value]||orders.live);
     const count=filtered.length;
     page=Math.min(Math.max(page,0),Math.max(Math.ceil(count/pageSize)-1,0));
     const from=page*pageSize,to=Math.min(from+pageSize,count);
     byId('listHeading').textContent=names[filter];
-    byId('people').replaceChildren(...filtered.slice(from,to).map(accountRow));
+    // Leave links in place during quiet refreshes so keyboard focus is preserved.
+    const visibleRows=filtered.slice(from,to);
+    const signature=JSON.stringify([visibleRows,visibleRows.map(filters.recent),unavailable]);
+    if(displayed!==signature){
+      byId('people').replaceChildren(...visibleRows.map(accountRow));
+      displayed=signature;
+    }
     byId('accounts').hidden=count===0;
     byId('emptyState').hidden=count>0;
-    byId('emptyText').textContent=rows.length?'No accounts match these filters.':'There are no recorded visits yet.';
-    byId('resetFilter').hidden=count>0 || (filter==='all'&&!q);
+    byId('emptyText').textContent=shared&&scoped.length?
+      (unavailable?'Video activity is unavailable.':'No matching accounts are sharing videos right now.'):rows.length?'No accounts match these filters.':'There are no recorded visits yet.';
+    byId('resetFilter').hidden=count>0 || (filter==='all'&&!q&&!shared&&!others);
     byId('resultCount').textContent=count?String(from+1)+'–'+to+' of '+count+(count===1?' account':' accounts'):'0 accounts';
     byId('pageControls').hidden=count<=pageSize;
     byId('earlier').disabled=page===0;
     byId('later').disabled=to===count;
   }
   function resetPage(){page=0;render()}
-  for(const key of Object.keys(filters))byId(key).onclick=()=>{filter=key;resetPage()};
+  byId('othersOnly').onclick=()=>{others=!others;resetPage()};
+  byId('sharedOnly').onclick=()=>{shared=!shared;resetPage()};
+  for(const key of Object.keys(filters))byId(key).onclick=()=>{
+    filter=key;
+    if(key==='all'){others=false;shared=false;byId('query').value=''}
+    resetPage();
+  };
   byId('query').oninput=resetPage;
   byId('sort').onchange=resetPage;
-  byId('resetFilter').onclick=()=>{filter='all';byId('query').value='';resetPage()};
+  byId('resetFilter').onclick=byId('all').onclick;
   byId('earlier').onclick=()=>{page--;render()};
   byId('later').onclick=()=>{page++;render()};
 
@@ -114,7 +169,8 @@
     location.replace('/admin');
   }
   async function getJson(path,options={}){
-    const res=await fetch(path,{credentials:'same-origin',cache:'no-store',redirect:'error',...options});
+    const signal=window.AbortSignal?.timeout?.(9000);
+    const res=await fetch(path,{credentials:'same-origin',cache:'no-store',redirect:'error',signal,...options});
     if(res.status===401||res.status===403){leave();throw Error('Sign-in required')}
     if(!res.ok)throw Error('Unavailable');
     return res.json();
@@ -132,11 +188,12 @@
       const nextRows=[];
       let offset=0,stamp;
       do{
-        const data=await getJson('/api/accounts?offset='+offset);
+        const data=await getJson('/api/accounts?offset='+offset+'&live=1');
         if(data.next!==null && (!Number.isInteger(data.next)||data.next<=offset))throw Error('Invalid page');
         nextRows.push(...data.accounts);
         offset=data.next;stamp=data.now;
       }while(offset!==null);
+      unavailable=false;
       rows=nextRows;
       now=stamp;
       byId('updated').textContent='Updated '+formatTime.format(now);
@@ -144,8 +201,11 @@
       render();
     }catch{
       if(expired)return;
+      unavailable=true;
+      for(const row of rows)row.videos=[];
+      if(now)render();
       byId('error').hidden=false;
-      byId('error').textContent=now?'Couldn’t refresh. Showing the previous results.':'Couldn’t load accounts. Use Refresh to try again.';
+      byId('error').textContent=now?'Couldn’t refresh. Account details are from the last update. Live videos are hidden.':'Couldn’t load accounts. Use Refresh to try again.';
       if(!now){byId('accounts').hidden=true;byId('emptyState').hidden=true}
     }finally{
       loading=false;
@@ -156,6 +216,7 @@
   byId('reloadData').onclick=()=>refresh(true);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh(true)});
   window.addEventListener('pageshow',ev=>{if(ev.persisted)leave()});
-  window.setInterval(()=>refresh(true),60000);
+  let tick=0;
+  window.setInterval(()=>refresh(++tick%6===0),10000);
   refresh(!account.recorded);
 })();

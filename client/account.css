@@ -99,3 +99,17 @@
 @media(max-width:415px){
   nav:has(#adminLink:not([hidden])) [data-icon]{display:none}
 }
+
+#liveControls{display:flex;align-items:center;gap:13px;border-radius:14px;padding:14px 17px;margin-bottom:20px;border:1px solid var(--line);background:var(--panel)}
+#liveControls [data-icon]{color:var(--sub);align-self:flex-start;margin-top:2px}
+#liveControls .liveCopy{flex:1;min-width:0}
+#liveControls strong{display:block;font-size:.97rem;margin-bottom:2px}
+#liveControls p{font-size:.875rem;color:var(--sub);margin:0}
+#liveControls #liveError{color:var(--error);margin-top:3px}
+#liveControls[data-sharing=true]{border-color:var(--active);background:var(--accent-bg)}
+#liveControls[data-sharing=true] strong,#liveControls[data-sharing=true] [data-icon]{color:var(--accent)}
+#shareActivity{font-weight:700}
+@media(max-width:690px){
+  #liveControls{display:grid;grid-template-columns:20px 1fr;gap:9px;padding:12px}
+  #shareActivity{grid-column:2;justify-self:start;min-height:34px}
+}

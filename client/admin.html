@@ -61,9 +61,10 @@
       <div class="directoryHeader">
         <h2 id="listHeading">Signed-in accounts</h2>
         <div class="adminFilters">
-          <label class="accountSearch"><span data-icon="Search"></span><input type="search" id="query" aria-label="Search name or email" placeholder="Search name or email" maxlength="200" autocomplete="off"></label>
+          <label class="accountSearch"><span data-icon="Search"></span><input type="search" id="query" aria-label="Search name, email, video title or ID" placeholder="Search account or video" maxlength="200" autocomplete="off"></label>
           <label class="sortBox">
             <select id="sort" aria-label="Account order">
+              <option value="live">Sharing first</option>
               <option value="active">Last active</option>
               <option value="new">Newest first</option>
               <option value="old">Oldest first</option>
@@ -73,9 +74,16 @@
           </label>
         </div>
       </div>
+      <div class="liveFilters">
+        <div class="scopeButtons" role="group" aria-label="Narrow the account list">
+          <button type="button" id="othersOnly" aria-pressed="false">Other users <span id="othersTotal">–</span></button>
+          <button type="button" id="sharedOnly" aria-pressed="false"><span class="signal"></span>Sharing now <span id="sharedTotal">–</span></button>
+        </div>
+        <p id="liveHint">Only you can see shared video activity.</p>
+      </div>
       <div class="serviceError" id="error" role="alert" hidden></div>
       <table id="accounts">
-        <thead><tr><th scope="col">Account</th><th scope="col">First seen</th><th scope="col">Last seen</th><th scope="col">Role</th></tr></thead>
+        <thead><tr><th scope="col">Account</th><th scope="col">Video activity</th><th scope="col">First seen</th><th scope="col">Last seen</th><th scope="col">Role</th></tr></thead>
         <tbody id="people"></tbody>
       </table>
       <div class="noResults" id="emptyState" role="status">
@@ -90,7 +98,7 @@
         </div>
       </div>
     </section>
-    <p class="adminNote"><span data-icon="Info"></span><span>Times use your local time zone. Activity updates every minute while PlayMatrix is visible. Only the owner can view this list.</span></p>
+    <p class="adminNote"><span data-icon="Info"></span><span>Only you can see this list. It refreshes every 10 seconds. YouTube can report playing or paused. Open means a video is loaded in PlayMatrix and playback is unconfirmed. Instagram only shows Open. Times are local.</span></p>
     <noscript>Enable JavaScript to view signed-in accounts.</noscript>
   </main>
 </body>

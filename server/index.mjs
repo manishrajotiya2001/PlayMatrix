@@ -24,7 +24,7 @@ function json(data,status=200){
 function html(markup,head=false,status=200){
   return new Response(head?null:markup,{status,headers:{...privateHeaders,'content-type':'text/html; charset=utf-8'}});
 }
-const loginPage='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in to PlayMatrix</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/account.css"></head><body class="login"><main><div class="brand"><img src="/assets/logo.svg" width="38" alt="">PlayMatrix</div><h1>Sign in to PlayMatrix</h1><p>To use your Gmail address, choose <strong>Continue with Google</strong> on the ChatGPT login screen and select the account that has access.</p><a class="button primary" target="_top" href="/signin-with-chatgpt?return_to=%2F">Sign in with ChatGPT</a><p class="smallNote">The owner can see your name, email and first and last visit times. Saved videos and watch history stay in this browser.</p></main></body></html>';
+const loginPage='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in to PlayMatrix</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/account.css"></head><body class="login"><main><div class="brand"><img src="/assets/logo.svg" width="38" alt="">PlayMatrix</div><h1>Sign in to PlayMatrix</h1><p>To use your Gmail address, choose <strong>Continue with Google</strong> on the ChatGPT login screen and select the account that has access.</p><a class="button primary" target="_top" href="/signin-with-chatgpt?return_to=%2F">Sign in with ChatGPT</a><p class="smallNote">The owner can see your name, email and first and last visit times. Saved videos and history stay on this device. You can choose to share live video activity with the owner.</p></main></body></html>';
 
 function adminEntry(signedIn){
   const heading=signedIn?'Owner account required':'Admin portal';
@@ -59,10 +59,61 @@ async function recordActivity(db,user,now){
     'OR excluded.full_name IS NOT playnest_accounts.full_name)'
   ).bind(user.uid,user.email,user.name,now,now).run();
 }
+// One replaceable snapshot per account, never an append-only viewing log.
+const liveLifetime=45000;
+function sharedVideo(item) {
+  if(!item || typeof item.id!=='string' || typeof item.kind!=='string')return null;
+  const {id,kind,state}=item;
+  const youtube=['shorts','video'].includes(kind);
+  if(youtube){
+    if(!/^[\w-]{11}$/.test(id)||!['playing','paused','open'].includes(state))return null;
+  }else if(!['reel','p','tv'].includes(kind)||!/^[\w-]{5,24}$/.test(id)||state!=='open')return null;
+  const title=typeof item.title==='string'?item.title.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,160):'';
+  const href=youtube?'https://www.youtube.com/'+(kind==='shorts'?'shorts/':'watch?v=')+id:
+    'https://www.instagram.com/'+kind+'/'+id+'/';
+  return {kind,id,state,title,href};
+}
+function purgeExpired(db,now){
+  return db.prepare('DELETE FROM playnest_live WHERE updated_at <= ?').bind(now-liveLifetime);
+}
+async function shareActivity(request,db,user){
+  if(request.method!=='POST')return json({error:'Method not allowed'},405);
+  if(request.headers.get('x-playmatrix-live')!=='1'||
+     request.headers.get('content-type')?.split(';')[0]!=='application/json')return json({error:'Forbidden'},403);
+  if(Number(request.headers.get('content-length'))>8192)return json({error:'Too large'},413);
+  let data;
+  try{
+    const raw=await request.text();
+    if(raw.length>8192)return json({error:'Too large'},413);
+    data=JSON.parse(raw);
+  }catch{return json({error:'Invalid request'},400)}
+  // Reject a stale page after an account switch. Only the authenticated ID is used in SQL.
+  if(data?.uid!==user.uid)return json({error:'Session changed'},403);
+  const {session,sequence,items}=data;
+  if(typeof session!=='string'||!/^([a-f0-9]{8}-)([a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(session)||
+     !Number.isSafeInteger(sequence)||sequence<1||!Array.isArray(items)||items.length>4)
+    return json({error:'Invalid snapshot'},400);
+  const media=items.map(sharedVideo);
+  if(media.some(v=>!v)||new Set(media.map(v=>v.href)).size!==media.length)return json({error:'Invalid video'},400);
+  const now=Date.now();
+  // Clearing removes video details and keeps only the ordering marker. A delayed
+  // update from this tab cannot restore an earlier snapshot after an opt-out.
+  const upsert=db.prepare(
+    'INSERT INTO playnest_live (user_id,session_id,sequence,updated_at,videos) VALUES (?,?,?,?,?) '+
+    'ON CONFLICT(user_id) DO UPDATE SET session_id=excluded.session_id,sequence=excluded.sequence,'+
+    'updated_at=excluded.updated_at,videos=excluded.videos WHERE '+
+    '(excluded.session_id=playnest_live.session_id AND excluded.sequence>playnest_live.sequence) OR '+
+    '(excluded.session_id<>playnest_live.session_id AND excluded.videos IS NOT NULL AND excluded.updated_at>=playnest_live.updated_at)'
+  ).bind(user.uid,session,sequence,now,media.length?JSON.stringify(media):null);
+  await db.batch([purgeExpired(db,now),upsert]);
+  return json({ok:true});
+}
+
 async function api(request,env,user,url) {
   if(!user)return json({error:'Sign in to PlayMatrix.'},401);
   const fetchSite=request.headers.get('sec-fetch-site');
   if(fetchSite && fetchSite!=='same-origin' && fetchSite!=='none')return json({error:'Forbidden'},403);
+  if(url.pathname==='/api/live')return shareActivity(request,env.DB,user);
   if(url.pathname==='/api/seen'){
     if(request.method!=='POST')return json({error:'Method not allowed'},405);
     if(request.headers.get('x-playnest-visit')!=='1')return json({error:'Forbidden'},403);
@@ -74,11 +125,18 @@ async function api(request,env,user,url) {
     if(request.method!=='GET')return json({error:'Method not allowed'},405);
     const offset=Number(url.searchParams.get('offset')||0);
     if(!Number.isSafeInteger(offset)||offset<0||offset>1000000)return json({error:'Invalid offset'},400);
-    const result=await env.DB.prepare(
-      'SELECT email,full_name AS name,first_seen AS firstSeen,last_seen AS lastSeen,'+
-      'user_id = ? AS isSelf FROM playnest_accounts ORDER BY last_seen DESC, user_id LIMIT 101 OFFSET ?'
-    ).bind(user.uid,offset).all();
-    return json({accounts:result.results.slice(0,100),next:result.results.length>100?offset+100:null,now:Date.now()});
+    const live=url.searchParams.get('live')==='1';
+    const now=Date.now();
+    const query='SELECT a.email,a.full_name AS name,a.first_seen AS firstSeen,a.last_seen AS lastSeen,'+
+      'a.user_id = ? AS isSelf'+(live?',l.videos AS videos':'')+' FROM playnest_accounts a '+
+      (live?'LEFT JOIN playnest_live l ON l.user_id=a.user_id AND l.updated_at>? ':'')+
+      'ORDER BY a.last_seen DESC, a.user_id LIMIT 101 OFFSET ?';
+    const args=live?[user.uid,now-liveLifetime,offset]:[user.uid,offset];
+    const select=env.DB.prepare(query).bind(...args);
+    const result=live && offset===0?(await env.DB.batch([purgeExpired(env.DB,now),select]))[1]:await select.all();
+    const accounts=result.results.slice(0,100);
+    if(live)for(const row of accounts)row.videos=row.videos?JSON.parse(row.videos):[];
+    return json({accounts,next:result.results.length>100?offset+100:null,now});
   }
   return json({error:'Not found'},404);
 }
