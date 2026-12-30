@@ -352,13 +352,6 @@ dialog .helpLink{color:var(--accent)}
 #mirrorTools{margin-block:0 16px}
 #mirrorTools h2{font-size:1.35rem}
 #mirrorTools p{font-size:.94rem;color:var(--sub);margin-top:3px}
-.mirroring #mirrorGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.mirroring #mirrorGrid:has(.shorts),.mirroring #mirrorGrid:has(.portrait){grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
-.mirroring #leadPane,.copyPane{background:var(--panel);border-radius:15px;border:1px solid var(--line);overflow:hidden;min-width:0;display:flex;flex-direction:column;align-self:stretch}
-.mirroring #leadPane{border-color:var(--active)}
-.mirroring .stage{border-radius:0;min-height:200px;width:100%;background:#090a0c;isolation:isolate}
-.mirroring .stage.portrait,.mirroring .stage.shorts{height:clamp(610px,75vh,740px);min-height:0}
-.copyPane video{display:block;width:100%;height:0;flex:1;min-height:0;object-fit:contain;background:#090a0c}
 .mirrorTitle{height:51px;flex-wrap:nowrap;padding:0 15px;font-size:.96rem}
 .mirrorTitle span{font-weight:700;color:var(--accent);font-size:.88rem}
 .mirrorTitle button{font-size:.9rem;color:var(--sub);min-height:36px}
@@ -371,9 +364,6 @@ dialog .helpLink{color:var(--accent)}
 .mirrorCounts span{border:1px solid var(--edge);background:var(--raised);color:var(--text);display:block;border-radius:10px;text-align:center;font-weight:700;padding:12px 0}
 .mirrorCounts input:checked+span{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
 .mirrorCounts input:focus-visible+span{outline:2px solid var(--accent);outline-offset:3px}
-@media(min-width:1220px){
-  .mirroring #mirrorGrid[data-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
 @media(max-width:1080px){
   #mirrorStart{height:54px;padding-inline:14px}
   #add .primary{padding-inline:20px}
@@ -391,12 +381,42 @@ dialog .helpLink{color:var(--accent)}
 @media(max-width:640px){
   #mirrorStart{height:50px;width:45px}
   #add .wide{display:none}
-  .mirroring #mirrorGrid{grid-template-columns:minmax(0,1fr)}
-  .copyPane video{height:auto;aspect-ratio:16/9;min-height:200px;flex:none}
 }
-@media(max-width:960px){
-  .mirroring #mirrorGrid:has(.portrait) .copyPane video,.mirroring #mirrorGrid:has(.shorts) .copyPane video{height:clamp(610px,75vh,740px);flex:none}
+.mirrorActions{display:flex;gap:9px;flex-wrap:wrap}
+#projection,.strip,.repeat,.reverse,#leadPane{min-width:0}
+.mirroring #mirrorGrid{display:grid;position:relative;overflow:hidden;isolation:isolate}
+.mirroring #projection{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.mirroring #leadPane{width:var(--pane-width);padding-top:44px}
+.mirroring #stage.stage{display:grid;position:relative;width:var(--pane-width);height:var(--pane-height);min-height:0;aspect-ratio:auto;pointer-events:auto;isolation:isolate;border-radius:0 0 13px 13px;background:#080a0b}
+.mirroring .stage.portrait iframe,.mirroring .stage.shorts iframe{width:min(100%,366px)}
+.viewSlot{min-width:0;height:calc(var(--pane-height) + 44px);overflow:hidden;background:#080a0b;border-radius:13px}
+.mirrorTitle{height:44px;background:var(--panel);padding:0 13px;border:1px solid var(--line);border-radius:13px 13px 0 0;font-size:.94rem;gap:4px}
+#leadTitle .mirrorTitle{background:var(--accent-bg);border-color:var(--active)}
+.mirrorTitle span{font-size:.84rem;color:var(--sub);font-weight:400}
+#leadTitle span{color:var(--accent)}
+.viewSlot video,.mirroring [data-method=element] .copyPane:after{display:block;width:100%;height:var(--pane-height);object-fit:contain;background:#080a0b}
+.mirroring [data-method=element] .copyPane:after{content:"";background-image:-moz-element(#stage);background-size:100% 100%}
+/* Keep the native player mounted and interactive. The surrounding layers
+   paint copies locally without reading pixels or creating extra iframes. */
+.strip[data-axis]{overflow:hidden}
+.strip[data-axis]>.repeat,.strip[data-axis]>.repeat>.reverse{width:var(--before-x);height:var(--before-y)}
+.strip[data-axis=x]>.repeat{-webkit-box-reflect:left 0px}
+.strip[data-axis=x]>.repeat>.reverse{-webkit-box-reflect:left var(--before-x)}
+.strip[data-axis=y]>.repeat{-webkit-box-reflect:above 0px}
+.strip[data-axis=y]>.repeat>.reverse{-webkit-box-reflect:above var(--before-y)}
+@media(max-width:740px){
+ #mirrorStart{width:auto;padding-inline:12px;font-size:.9rem;gap:5px}
+ #mirrorStart span{display:inline}
+ #add .wide{display:none}
+ .mirrorActions button{font-size:.875rem;padding-inline:12px}
 }
-.mirroring .copyPane video{height:auto;aspect-ratio:16 / 9;min-height:200px;flex:none}
-.mirroring #mirrorGrid:has(.portrait) .copyPane video,
-.mirroring #mirrorGrid:has(.shorts) .copyPane video{height:clamp(610px,75vh,740px);aspect-ratio:auto}
+@media(max-width:580px){
+ #add .linkField{flex:0 0 100%}
+ #add .primary,#add #mirrorStart{flex:1;height:44px;min-height:44px;font-size:.95rem}
+ #add .wide{display:inline}
+ #add #mirrorStart{background:var(--accent-bg);border-color:var(--active);color:var(--accent)}
+ .mirrorTitle{padding-inline:9px}
+ .mirrorCounts{gap:6px}
+ .mirrorCounts span{font-size:.9rem}
+}
+@media(max-width:375px){.mirrorCounts{display:grid;grid-template-columns:1fr 1fr}.mirrorActions{gap:6px}.mirrorActions button{font-size:.8rem;padding-inline:9px}}

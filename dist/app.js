@@ -564,7 +564,7 @@ function openLinks(mirror=false){
   if(copies)multi=false;
   input.value='';inputChanged();select(opened[0],false);
   opened.forEach(fetchTitle);
-  if(copies){PlayerMirrors.configure(opened[0],Math.min(4,Math.max(2,repeats+1)));return}
+  if(copies){PlayerMirrors.configure(opened[0],repeats?Math.min(5,repeats+1):5);return}
   const duplicate=items.length-added+repeats;
   const detail=duplicate?' · '+duplicate+' duplicate '+(duplicate===1?'link':'links')+' skipped':'';
   if(items.length===1 && !added)notice('This video is already open. Selected its tab.');

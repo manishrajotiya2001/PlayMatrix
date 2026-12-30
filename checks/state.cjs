@@ -4,7 +4,7 @@ const read=name=>fs.readFileSync(__dirname+'/../dist/'+name,'utf8');
 const html=read('index.html');
 const nodes=new Map();
 class Element {
-  constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.style={};this.value='';this.dataset={};this.classList={add(){},remove(){},toggle(){}};this.bySelector={}}
+  constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.style={setProperty(key,value){this[key]=value}};this.value='';this.dataset={};this.classList={add(){},remove(){},toggle(){}};this.bySelector={}}
   set innerHTML(markup){
     this.content=markup;
     this.children=markup.length?[new Element('content'),new Element('content')]:[];
@@ -133,7 +133,7 @@ assert.equal(panes().length,4);
 assert.equal(run('JSON.parse(localStorage.getItem()).multi'),true);
 console.log('Batch validation, mixed Shorts and Reels, duplicate handling, layout switching, tab closing and group navigation passed.');
 
-// Simulate supported desktop tab sharing without taking a screen capture.
+// The default in-app view must work without getDisplayMedia or any permissions.
 async function testMirrors(){
   let calls=0,ended,stopped=0;
   const restricted={
@@ -143,37 +143,80 @@ async function testMirrors(){
   };
   const stream={getVideoTracks:()=>[restricted],getTracks:()=>[restricted],getAudioTracks:()=>[]};
   const desktop=context.window;
+  desktop.CSS={supports:k=>k==='-webkit-box-reflect'};
+  desktop.removeEventListener=()=>{};
+  desktop.navigator={};
+  const copies=()=>get('mirrorGrid').children;
+  const confirm=n=>{
+    get('popup').querySelector('input[name=copies]:checked').value=String(n);
+    get('confirmMirror').onclick();
+  };
+  get('url').value=one;
+  get('mirrorStart').onclick();
+  assert.match(get('popup').innerHTML,/value="5" checked/);
+  const stageFrame=get('stage').children.at(-1);
+  confirm(5);
+  assert.equal(get('browserTabs').hidden,true);
+  assert.equal(get('mirrorGrid').dataset.method,'local');
+  assert.equal(get('mirrorSummary').textContent,'5 synced tabs');
+  assert.equal(copies().length,4);
+  assert.equal(get('stage').children.at(-1),stageFrame);
+  assert.equal(get('wall').children.length,0);
+  assert.equal(calls,0);
+  get('stopMirrors').onclick();
+  assert.equal(copies().length,0);
   desktop.BrowserCaptureMediaStreamTrack={prototype:restricted};
   desktop.RestrictionTarget={fromElement:async node=>node};
-  desktop.navigator={mediaDevices:{getDisplayMedia:async()=>{calls++;return stream}}};
+  desktop.navigator={mediaDevices:{getDisplayMedia:async()=>{calls++;throw Object.assign(Error(),{name:'NotAllowedError'})}}};
   let child;
   desktop.open=()=>child={document:{head:new Element('head'),body:new Element('body'),createElement:t=>new Element(t)},close(){this.closed=true}};
-  add([one,one,one].join('\n'));
-  assert.match(get('popup').innerHTML,/Total tabs/);
+  add([one,one,one,one,one].join('\n'));
+  assert.match(get('popup').innerHTML,/value="5" checked/);
   assert.equal(calls,0);
   const existingStage=get('stage').children.at(-1);
-  get('popup').querySelector('input[name=copies]:checked').value='3';
-  get('confirmMirror').onclick();
+  confirm(5);
+  assert.equal(calls,0);
+  assert.equal(copies().length,4);
+  get('browserTabs').onclick();
+  get('shareForTabs').onclick();
   await new Promise(r=>setImmediate(r));
   assert.equal(calls,1);
+  assert.equal(get('mirrorGrid').dataset.method,'local');
+  assert.equal(copies().length,4);
   assert.equal(get('stage').children.at(-1),existingStage);
   assert.equal(get('wall').children.length,0);
-  const copies=get('mirrorGrid').children;
-  assert.equal(copies.length,2);
-  for(const copy of copies){
+  desktop.navigator.mediaDevices.getDisplayMedia=async()=>{calls++;return stream};
+  get('browserTabs').onclick();
+  get('shareForTabs').onclick();
+  await new Promise(r=>setImmediate(r));
+  assert.equal(calls,2);
+  assert.equal(copies().length,4);
+  for(const copy of copies()){
     const video=copy.children[1];
     assert.equal(video.tag,'video');
     assert.equal(video.muted,true);
     assert.equal(video.srcObject,stream);
   }
-  copies[0].children[0].children[1].onclick();
+  copies()[3].children[0].children[2].onclick();
   assert.equal(child.document.body.children[0].srcObject,stream);
   assert.equal(child.opener,null);
+  assert.match(child.document.title,/Tab 5/);
   ended();
   assert.equal(stopped,1);
   assert.equal(child.closed,true);
-  assert.equal(get('mirrorGrid').children.length,0);
+  assert.equal(copies().length,4);
+  assert.equal(get('mirrorGrid').dataset.method,'local');
+  get('stopMirrors').onclick();
+  assert.equal(copies().length,0);
   assert.equal(get('stage').children.at(-1),existingStage);
-  console.log('Repeat link, single playback, duplicate tabs, pop-out and shutdown checks passed.');
+  for(const n of [2,3,4,5]){
+    add(Array(n).fill(two).join('\n'));
+    assert.match(get('popup').innerHTML,new RegExp('value="'+n+'" checked'));
+    confirm(n);
+    assert.equal(copies().length,n-1);
+    assert.equal(get('stage').children.at(-1).src,'https://www.instagram.com/reel/C3XrIkehuO2/embed/');
+    get('stopMirrors').onclick();
+  }
+  console.log('Five-pane startup, denied permission recovery, tab sharing, pop-out, 2–5 synced views, and shutdown checks passed.');
 }
 testMirrors().catch(e=>{console.error(e);process.exitCode=1});

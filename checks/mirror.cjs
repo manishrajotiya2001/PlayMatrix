@@ -50,3 +50,31 @@ function scenario(mode){
   }
   console.log('Mirroring permission, capture scope, cancellation and input checks passed.');
 })().catch(error=>{console.error(error);process.exitCode=1});
+
+function layouts(){
+  const widths=[300,320,360,390,440,540,650,720,768,900,1060,1160,1182,1280,1480];
+  for(const width of widths)for(const count of [2,3,4,5])for(const portrait of [true,false]){
+    const plan=m.plan(width,count,portrait);
+    const {w,h,stepX,stepY,layers,columns,rows}=plan;
+    assert(columns*stepX-plan.gap<=width);
+    assert(w>=200 && h>=200);
+    assert(layers.length<=3);
+    assert(columns*rows>=count && columns*(rows-1)<count);
+    // Simulate each pair of reflections on the four corners of the video.
+    for(const [x0,y0] of [[1,45],[w-1,45],[1,h+43],[w-1,h+43]]){
+      let pixels=[[x0,y0]];
+      for(const layer of layers){
+        const flip=([x,y],gap)=>layer.axis==='x'?[-gap-x,y]:[x,-gap-y];
+        const flipped=pixels.map(pt=>flip(pt,layer.axis==='x'?layer.x:layer.y));
+        const both=[...pixels,...flipped];
+        pixels=[...both,...both.map(pt=>flip(pt,0))].filter(([x,y])=>x>=0&&y>=0&&x<layer.afterX&&y<layer.afterY);
+      }
+      for(let i=0;i<count;i++){
+        const left=(i%columns)*stepX,top=Math.floor(i/columns)*stepY;
+        assert(pixels.some(([x,y])=>x===left+x0&&y===top+y0));
+      }
+    }
+  }
+  console.log('120 layouts checked for pane count, dimensions, spacing and orientation.');
+}
+layouts();

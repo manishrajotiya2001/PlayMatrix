@@ -47,13 +47,24 @@
     <section id="player" aria-label="Video player">
       <article id="viewing">
         <div id="mirrorTools" hidden>
-          <div><h2>Synced tabs</h2><p>Use Tab 1 for playback and sound. Copies do not add views.</p></div>
-          <button class="secondary" id="stopMirrors" type="button"><span data-icon="X"></span>Stop mirroring</button>
+          <div><h2 id="mirrorSummary">Synced tabs</h2><p>Press Play in Tab 1. All copies share the same playback and sound.</p></div>
+          <div class="mirrorActions">
+            <button class="secondary" id="browserTabs" type="button"><span data-icon="ExternalLink"></span>Separate tabs</button>
+            <button class="secondary" id="stopMirrors" type="button"><span data-icon="X"></span>Stop mirroring</button>
+          </div>
         </div>
         <div id="mirrorGrid">
-          <div id="leadPane">
-            <div id="leadTitle" class="mirrorTitle" hidden><strong>Tab 1</strong><span>Original player</span></div>
-            <div id="stage" class="stage"></div>
+          <div id="projection">
+            <div id="layer2" class="strip"><div class="repeat"><div class="reverse">
+              <div id="layer1" class="strip"><div class="repeat"><div class="reverse">
+                <div id="layer0" class="strip"><div class="repeat"><div class="reverse">
+                  <div id="leadPane"><div id="stage" class="stage"></div></div>
+                </div></div></div>
+              </div></div></div>
+            </div></div></div>
+          </div>
+          <div id="leadTitle" class="viewSlot" hidden>
+            <div class="mirrorTitle"><strong>Tab 1</strong><span>Player</span></div>
           </div>
         </div>
         <div id="now"></div>
