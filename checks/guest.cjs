@@ -62,7 +62,8 @@ async function page(path,actor=false,stored=new Map(),tab=new Map()){
     replaceChildren(...children){this.children=children}
     append(...children){this.children.push(...children)}
     querySelectorAll(){return []}
-    querySelector(s){return this.sel[s]??=new Element(s)}
+    querySelector(s){return s==='track'?null:this.sel[s]??=new Element(s)}
+    play(){this.paused=false;return Promise.resolve()}
     closest(s){return this.querySelector(s)}
     scrollIntoView(){} focus(){} blur(){} pause(){} load(){} close(){this.open=false} showModal(){this.open=true}
   }
@@ -147,6 +148,26 @@ async function main(){
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM playnest_accounts').get().n,0);
   console.log('Guest player, search, library, local state, no account writes or sharing requests passed.');
 
+  for(const actor of [false,true]){
+    const gallery=await page('/#gallery',actor);
+    const {get,context}=gallery;
+    assert(get('deviceGallery').open);
+    assert.equal(gallery.location.hash,'#player');
+    const before=gallery.requests.length;
+    const clip=new Blob([fs.readFileSync('client/assets/playback-test.mp4')],{type:'video/mp4'});
+    clip.name='Test-gallery-device.mp4';
+    get('galleryPicker').files=[clip];
+    get('galleryPicker').onchange();
+    assert.equal(get('galleryPreview').firstElementChild.tag,'video');
+    get('galleryPlay').onclick();
+    await settle();
+    assert.equal(gallery.requests.length,before);
+    assert.equal(vm.runInContext('current.file.name',context),clip.name);
+    assert.equal(vm.runInContext('historyList.length',context),0);
+    if(actor)assert(get('sharePlays').checked);
+  }
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM playmatrix_history').get().n,0);
+  console.log('Private local gallery and player passed for guests and signed-in owners.');
   // Confirm preselected defaults in the actual signed-in HTML. Simulate an
   // eligible playback and check the resulting private record in SQLite.
   const preferences=new Map();

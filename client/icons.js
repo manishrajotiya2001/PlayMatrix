@@ -1,4 +1,5 @@
 const glyphs = {
+Gallery:'<rect x="6" y="3" width="15" height="15" rx="2.5"/><path d="M3 7v11a3 3 0 0 0 3 3h11M6 15l4-4 3 3 4-5 4 4"/><circle cx="11" cy="7.5" r="1"/>',
 Download:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
 MonitorPlay:'<path d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z"/><path d="M12 17v4"/><path d="M8 21h8"/><rect x="2" y="3" width="20" height="14" rx="2"/>',
 Bookmark:'<path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"/>',

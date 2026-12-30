@@ -33,6 +33,8 @@
   <link rel="stylesheet" href="/search.css">
   <script defer src="/discover.js"></script>
   <script defer src="/search.js"></script>
+  <link rel="stylesheet" href="/gallery.css">
+  <script defer src="/gallery.js"></script>
 </head>
 <body>
   <header>
@@ -63,6 +65,7 @@
     <div class="modeRow">
       <div class="playerModes"><a href="#player" aria-current="page">Video player</a><a href="/library"><span data-icon="MonitorPlay"></span>Ad-free library</a></div>
       <div class="mediaActions">
+        <button type="button" id="openGallery" aria-haspopup="dialog" aria-controls="deviceGallery"><span data-icon="Gallery"></span>Gallery</button>
         <button type="button" id="downloads" aria-haspopup="dialog"><span data-icon="Download"></span>Downloads</button>
         <button type="button" id="createPlaylist" aria-haspopup="dialog"><span data-icon="ListPlus"></span>Create playlist</button>
         <button type="button" id="myPlaylists" aria-haspopup="dialog" hidden><span data-icon="ListVideo"></span>My playlists <span id="playlistCount"></span></button>
@@ -228,6 +231,30 @@
 <!-- end member -->
   <div id="toast" role="status" aria-live="polite" hidden></div>
   <noscript>Enable JavaScript to use the video player.</noscript>
+  <dialog id="deviceGallery" aria-labelledby="galleryHeading" aria-describedby="galleryPrivacy">
+    <div class="dialogHead">
+      <h2 id="galleryHeading"><span data-icon="Gallery"></span>Device gallery</h2>
+      <button type="button" class="round" id="galleryClose" aria-label="Close and clear selection"><span data-icon="X"></span></button>
+    </div>
+    <p id="galleryPrivacy">Choose photos or videos to view here. They stay on this device and out of shared history.</p>
+    <input type="file" accept="image/*,video/*" id="galleryPicker" multiple hidden>
+    <div id="galleryBody" hidden>
+      <div id="galleryPreview"></div>
+      <div class="galleryNav">
+        <button type="button" class="round" id="galleryPrev" aria-label="Previous item"><span data-icon="ChevronLeft"></span></button>
+        <div class="galleryCaption" aria-live="polite">
+          <strong id="galleryName" dir="auto"></strong>
+          <span id="galleryPosition"></span>
+        </div>
+        <button type="button" class="round" id="galleryNext" aria-label="Next item"><span data-icon="ChevronRight"></span></button>
+      </div>
+    </div>
+    <p id="galleryError" role="status" hidden></p>
+    <div class="galleryActions">
+      <button type="button" id="galleryChoose" class="primary">Choose photos or videos</button>
+      <button type="button" id="galleryPlay" class="primary" hidden>Open in player</button>
+    </div>
+  </dialog>
   <dialog id="mediaTools" aria-labelledby="mediaHeading"></dialog>
 </body>
 </html>

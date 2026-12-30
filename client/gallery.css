@@ -1,0 +1,32 @@
+#openGallery{color:var(--accent);border-color:var(--active);background:var(--accent-bg)}
+#openGallery:hover{border-color:var(--accent)}
+#deviceGallery{max-width:min(94vw,640px);max-height:92dvh;overscroll-behavior:contain}
+#deviceGallery .dialogHead{margin-bottom:10px}
+#galleryHeading,.galleryActions,.galleryNav{display:flex;gap:10px;align-items:center}
+#galleryHeading [data-icon]{color:var(--accent)}
+#galleryHeading .icon{width:25px;height:25px}
+#galleryPrivacy{font-size:.95rem;line-height:1.5}
+#galleryPreview{background:#07090b;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);place-items:center;border:1px solid var(--line);border-radius:14px;overflow:hidden;height:clamp(165px,44dvh,440px)}
+#galleryPreview img,#galleryPreview video{width:100%;height:100%;object-fit:contain;min-height:0;min-width:0;display:block}
+#galleryPreview p{max-width:340px;text-align:center;padding:20px;color:#e2e7ed}
+.galleryNav{padding:12px 0;justify-content:space-between}
+.galleryNav .round,#galleryClose{min-width:44px;min-height:44px}
+.galleryNav .round{background:var(--raised);border:1px solid var(--line)}
+.galleryNav .round:enabled:hover{background:var(--hover)}
+.galleryCaption{flex:1;min-width:0;text-align:center}
+#galleryName{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#galleryPosition{font-size:.9rem;color:var(--sub);font-variant-numeric:tabular-nums}
+#galleryError{font-size:.92rem;color:var(--error)}
+.galleryActions{flex-wrap:wrap}
+.galleryActions button{flex:1 1 130px;min-height:46px;padding:10px 14px;white-space:normal}
+#deviceGallery:has(#galleryBody[hidden]) .galleryActions{margin-top:22px}
+@media(max-width:520px){
+  #deviceGallery{padding:16px}
+  #galleryHeading{font-size:1.25rem}
+  .galleryActions button{font-size:.94rem;padding:8px}
+  #galleryPrivacy{font-size:.92rem}
+  .mediaActions:has(#openGallery) button{min-height:44px;padding-inline:8px}
+}
+@media(max-width:405px){
+  .mediaActions:has(#openGallery) button .icon{display:none}
+}
