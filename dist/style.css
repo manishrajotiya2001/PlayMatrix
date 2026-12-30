@@ -343,3 +343,60 @@ dialog .helpLink{color:var(--accent)}
 @media(max-width:350px){
  #layout .icon{display:none}.qhead{gap:5px}.qhead h2{font-size:1rem}
 }
+/* Multiple views of one local playback */
+#mirrorStart{align-self:flex-start;height:60px;border-radius:13px;padding-inline:20px;font-size:1rem;font-weight:700;gap:9px}
+#mirrorStart .icon{width:1.16rem;height:1.16rem}
+#player.mirroring{display:block}
+.mirroring #queue{display:none}
+#mirrorTools,.mirrorTitle{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#mirrorTools{margin-block:0 16px}
+#mirrorTools h2{font-size:1.35rem}
+#mirrorTools p{font-size:.94rem;color:var(--sub);margin-top:3px}
+.mirroring #mirrorGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.mirroring #mirrorGrid:has(.shorts),.mirroring #mirrorGrid:has(.portrait){grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.mirroring #leadPane,.copyPane{background:var(--panel);border-radius:15px;border:1px solid var(--line);overflow:hidden;min-width:0;display:flex;flex-direction:column;align-self:stretch}
+.mirroring #leadPane{border-color:var(--active)}
+.mirroring .stage{border-radius:0;min-height:200px;width:100%;background:#090a0c;isolation:isolate}
+.mirroring .stage.portrait,.mirroring .stage.shorts{height:clamp(610px,75vh,740px);min-height:0}
+.copyPane video{display:block;width:100%;height:0;flex:1;min-height:0;object-fit:contain;background:#090a0c}
+.mirrorTitle{height:51px;flex-wrap:nowrap;padding:0 15px;font-size:.96rem}
+.mirrorTitle span{font-weight:700;color:var(--accent);font-size:.88rem}
+.mirrorTitle button{font-size:.9rem;color:var(--sub);min-height:36px}
+.mirrorTitle button:hover{color:var(--accent)}
+.mirrorTitle .icon{width:16px;height:16px}
+.mirrorCounts{border:0;margin:0 0 20px;display:flex;gap:10px;padding:0}
+.mirrorCounts legend{font-weight:700;margin-bottom:9px}
+.mirrorCounts label{position:relative;display:block;flex:1}
+.mirrorCounts input{position:absolute;opacity:0;width:100%;height:100%;cursor:pointer;margin:0}
+.mirrorCounts span{border:1px solid var(--edge);background:var(--raised);color:var(--text);display:block;border-radius:10px;text-align:center;font-weight:700;padding:12px 0}
+.mirrorCounts input:checked+span{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+.mirrorCounts input:focus-visible+span{outline:2px solid var(--accent);outline-offset:3px}
+@media(min-width:1220px){
+  .mirroring #mirrorGrid[data-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:1080px){
+  #mirrorStart{height:54px;padding-inline:14px}
+  #add .primary{padding-inline:20px}
+}
+@media(max-width:840px){
+  #mirrorStart{font-size:.92rem;padding-inline:11px}
+  #add{column-gap:9px}
+  #add .primary{padding-inline:14px}
+}
+@media(max-width:740px){
+  #mirrorStart{height:54px;width:50px;padding-inline:0}
+  #mirrorStart span{display:none}
+  #mirrorStart svg{width:20px;height:20px}
+}
+@media(max-width:640px){
+  #mirrorStart{height:50px;width:45px}
+  #add .wide{display:none}
+  .mirroring #mirrorGrid{grid-template-columns:minmax(0,1fr)}
+  .copyPane video{height:auto;aspect-ratio:16/9;min-height:200px;flex:none}
+}
+@media(max-width:960px){
+  .mirroring #mirrorGrid:has(.portrait) .copyPane video,.mirroring #mirrorGrid:has(.shorts) .copyPane video{height:clamp(610px,75vh,740px);flex:none}
+}
+.mirroring .copyPane video{height:auto;aspect-ratio:16 / 9;min-height:200px;flex:none}
+.mirroring #mirrorGrid:has(.portrait) .copyPane video,
+.mirroring #mirrorGrid:has(.shorts) .copyPane video{height:clamp(610px,75vh,740px);aspect-ratio:auto}

@@ -221,6 +221,7 @@ function loadPlayer(record=true) {
   if(record)recordOpen(item);
 }
 function select(item, reveal=true) {
+  PlayerMirrors.stop();
   let existing=queue.find(v=>v.key===item.key);
   if(!existing){existing={...item};queue.unshift(existing)}
   const different=current?.key!==item.key;
@@ -313,6 +314,7 @@ function renderCollection() {
 }
 function navigate(){
   page=['#history','#saved'].includes(location.hash)?location.hash.slice(1):'player';
+  if(page!=='player')PlayerMirrors.stop();
   closeMenu();
   $('player').hidden=page!=='player';
   $('collection').hidden=page==='player';
@@ -375,6 +377,7 @@ function itemMenu(anchor,item,group) {
   const i=queue.findIndex(v=>v.key===item.key);
   const active=group==='player';
   showMenu(anchor,[
+    ['Copy','Mirror tabs',()=>PlayerMirrors.configure(item)],
     ['Bookmark',isSaved(item)?'Unsave video':'Save video',()=>toggleSave(item)],
     ['Share2','Share link',()=>share(item)],
     ['Pencil','Rename',()=>rename(item)],
@@ -473,7 +476,8 @@ function share(item){
 }
 $('help').onclick=()=>showDialog('How views work',
   '<p>Open one link per tab or paste several links at once for Grid view. Each platform decides which plays count toward its public totals.</p>'+
-  '<h3>'+ytLogo+'YouTube</h3><p>Press Play inside the YouTube player. YouTube may discard plays of the same video across multiple tabs. Each video gets one tab in Playnest. <a class="helpLink" target="_blank" rel="noopener" href="https://support.google.com/youtube/answer/2991785">Learn more</a></p>'+
+  '<h3>Mirror tabs</h3><p>Mirror tabs shows several copies of one playback. The copies share a single source and do not generate additional plays or views.</p>'+
+  '<h3>'+ytLogo+'YouTube</h3><p>Press Play inside the YouTube player. YouTube may discard plays of the same video across multiple tabs. <a class="helpLink" target="_blank" rel="noopener" href="https://support.google.com/youtube/answer/2991785">Learn more</a></p>'+
   '<h3>'+igLogo+'Instagram</h3><p>Reel views can include plays and replays. If the embed is unavailable, choose Open on Instagram to watch in the app or on the website.</p>'+
   '<p class="foot">Use Share to send the original link to other viewers. Playnest saves your open tabs, bookmarks and recently opened links in this browser. History records openings, even if you don’t press Play.</p>');
 
@@ -495,7 +499,7 @@ function inputChanged(){
   showError('');
 }
 function fitPlaceholder(){
-  input.placeholder=innerWidth<=510?'Paste video links':innerWidth<=720?'YouTube or Instagram links':'Paste YouTube Shorts or Instagram Reels links, one per line';
+  input.placeholder=innerWidth<=510?'Paste links':innerWidth<=900?'Paste video links':innerWidth<=1100?'YouTube or Instagram links':'Paste YouTube Shorts or Instagram Reels links';
 }
 $('paste').setAttribute('aria-label','Paste links from clipboard');
 $('paste').onclick=async()=>{
@@ -525,9 +529,9 @@ async function fetchTitle(item) {
     updateItem(item.key,{title:String(meta.title).slice(0,160),creator:String(meta.author_name||'').slice(0,100)});
   }catch{}
 }
-$('add').onsubmit=e=>{
-  e.preventDefault();
+function openLinks(mirror=false){
   const {items,invalid,repeats}=Media.batch(input.value);
+  if(mirror && items.length>1)return showError('Paste one video link to mirror it. Use Open tabs to watch different videos.');
   if(invalid.length || !items.length){
     if(invalid.some(value=>/(?:instagram\.com|instagr\.am)\/share\//i.test(value))){
       return showError('Open the Instagram share link in a browser, then paste the full Reel or post address from the address bar.');
@@ -556,14 +560,25 @@ $('add').onsubmit=e=>{
   }
   if(items.length>1 || added)queue=[...opened,...queue.filter(v=>!opened.includes(v))];
   if(items.length>1 || (added && queue.length===2))multi=true;
+  const copies=items.length===1 && (mirror || repeats>0);
+  if(copies)multi=false;
   input.value='';inputChanged();select(opened[0],false);
+  opened.forEach(fetchTitle);
+  if(copies){PlayerMirrors.configure(opened[0],Math.min(4,Math.max(2,repeats+1)));return}
   const duplicate=items.length-added+repeats;
   const detail=duplicate?' · '+duplicate+' duplicate '+(duplicate===1?'link':'links')+' skipped':'';
   if(items.length===1 && !added)notice('This video is already open. Selected its tab.');
   else if(items.length>1)notice(opened.length+' tabs selected'+detail);
   else notice('Tab opened'+detail+' · Press Play in the '+opened[0].platform+' player');
-  opened.forEach(fetchTitle);
+}
+$('add').onsubmit=e=>{e.preventDefault();openLinks()};
+$('mirrorStart').onclick=()=>{
+  if(PlayerMirrors.active()){PlayerMirrors.stop();return}
+  if(input.value.trim()){openLinks(true);return}
+  PlayerMirrors.configure(current);
 };
+$('stopMirrors').onclick=()=>PlayerMirrors.stop();
+window.addEventListener('pagehide',()=>PlayerMirrors.stop());
 window.addEventListener('resize',fitPlaceholder);
 window.addEventListener('hashchange',navigate);
 document.querySelectorAll('header a').forEach(a=>a.onclick=event=>{

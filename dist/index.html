@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="style.css">
   <script defer src="icons.js"></script>
   <script defer src="media.js"></script>
+  <script defer src="mirrors.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -40,11 +41,21 @@
         <button type="button" id="reset" class="round" aria-label="Clear link" hidden><span data-icon="X"></span></button>
       </div>
       <button class="primary" type="submit" aria-label="Open tabs"><span data-icon="Plus"></span><span>Open<span class="wide"> tabs</span></span></button>
+      <button class="secondary" type="button" id="mirrorStart" title="Show the same video in several tabs" aria-label="Mirror tabs"><span data-icon="Copy"></span><span>Mirror tabs</span></button>
       <p id="inputError" role="alert" hidden></p>
     </form>
     <section id="player" aria-label="Video player">
       <article id="viewing">
-        <div id="stage" class="stage"></div>
+        <div id="mirrorTools" hidden>
+          <div><h2>Synced tabs</h2><p>Use Tab 1 for playback and sound. Copies do not add views.</p></div>
+          <button class="secondary" id="stopMirrors" type="button"><span data-icon="X"></span>Stop mirroring</button>
+        </div>
+        <div id="mirrorGrid">
+          <div id="leadPane">
+            <div id="leadTitle" class="mirrorTitle" hidden><strong>Tab 1</strong><span>Original player</span></div>
+            <div id="stage" class="stage"></div>
+          </div>
+        </div>
         <div id="now"></div>
         <section id="wall" aria-label="Grid of video players" hidden></section>
       </article>
