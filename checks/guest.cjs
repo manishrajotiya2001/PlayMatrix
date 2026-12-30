@@ -7,7 +7,11 @@ const db=new DatabaseSync(':memory:');
 for(const file of fs.readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort())db.exec(fs.readFileSync('drizzle/'+file,'utf8'));
 const origin='https://playmatrix.example';
 const owner='owner@example.org';
-const env={PLAYNEST_OWNER_EMAIL:owner,DB:{prepare(q){
+const env={PLAYNEST_OWNER_EMAIL:owner,DB:{async batch(statements){
+  const results=[];
+  for(const statement of statements)results.push(await statement.all());
+  return results;
+},prepare(q){
   const statement=db.prepare(q);
   return {bind:(...args)=>({all:async()=>({results:statement.all(...args)}),run:async()=>statement.run(...args)})};
 }}};
@@ -57,17 +61,21 @@ async function page(path,asOwner=false,stored=new Map()){
     querySelectorAll(){return []}
     querySelector(s){return this.sel[s]??=new Element(s)}
     closest(s){return this.querySelector(s)}
-    scrollIntoView(){} focus(){} blur(){} pause(){} load(){} close(){} showModal(){}
+    scrollIntoView(){} focus(){} blur(){} pause(){} load(){} close(){this.open=false} showModal(){this.open=true}
   }
   const root=new Element('html');root.innerHTML=html;
   const meta=html.match(/name="playnest-account" content="([^"]+)"/)?.[1];
   const get=id=>nodes.get(id)||null;
   const matchMedia=()=>({matches:false});
-  const window={scrollTo(){},matchMedia,addEventListener(){},setInterval(){throw Error('Guest polling')}};
+  const events=new Map();
+  const window={crypto:webcrypto,scrollTo(){},matchMedia,addEventListener(){},setInterval(){if(!asOwner)throw Error('Guest polling')}};
   const document={getElementById:get,documentElement:root,body:new Element('body'),visibilityState:'visible',createElement:t=>new Element(t),
-    querySelectorAll:()=>[],querySelector:s=>s.includes('playnest-account')&&meta?{content:meta}:s.includes('theme-color')?{}:null,addEventListener(){}};
+    querySelectorAll:()=>[],querySelector:s=>s.includes('playnest-account')&&meta?{content:meta}:s.includes('theme-color')?{}:null,
+    addEventListener(name,handler){if(!events.has(name))events.set(name,[]);events.get(name).push(handler)},
+    dispatchEvent(e){for(const handler of events.get(e.type)||[])handler(e)}
+  };
   const location={hash:'',origin,pathname:path,search:'',replace(url){this.to=url}};
-  const context=vm.createContext({window,document,location,history:{replaceState(){}},matchMedia,navigator:{},Image:class extends Element{},
+  const context=vm.createContext({window,document,location,history:{replaceState(){}},matchMedia,navigator:{},MutationObserver:class{observe(){}},Image:class extends Element{},
     innerWidth:1300,innerHeight:840,URL,URLSearchParams,TextEncoder,crypto:webcrypto,AbortController,AbortSignal,Event,
     setTimeout(){},clearTimeout(){},localStorage:{getItem(k){storageKeys.push(k);return stored.get(k)||null},setItem(k,value){storageKeys.push(k);stored.set(k,value)}},
     fetch:async(url,opts)=>{
@@ -127,6 +135,29 @@ async function main(){
   assert.deepEqual(library.requests.map(r=>r.url),['/api/library']);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM playnest_accounts').get().n,0);
   console.log('Guest player, search, library, local state, no account writes or sharing requests passed.');
+
+  // Confirm preselected defaults in the actual signed-in HTML. Simulate an
+  // eligible playback and check the resulting private record in SQLite.
+  const preferences=new Map();
+  const profile=await page('/',true,preferences);
+  assert(profile.get('sharingChoice').open);
+  assert(profile.get('defaultLive').checked&&profile.get('defaultHistory').checked);
+  assert(!profile.requests.some(r=>['/api/history','/api/live'].includes(r.url)));
+  profile.get('enableSharing').onclick();
+  assert(!profile.get('sharingChoice').open);
+  assert.equal(profile.get('liveControls').dataset.sharing,'true');
+  assert(profile.get('sharePlays').checked);
+  const collection=await page('/library',true,preferences);
+  assert(!collection.get('sharingChoice').open&&collection.get('sharePlays').checked);
+  const playing=collection.get('libraryPlayer');
+  playing.readyState=4;playing.paused=false;
+  playing.events.playing();await settle();
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM playmatrix_history').get().n,1);
+  const off=await page('/',true,preferences);
+  off.get('toggleBoth').onclick();
+  const savedOff=await page('/library',true,preferences);
+  assert(!savedOff.get('sharingChoice').open&&!savedOff.get('sharePlays').checked);
+  console.log('Signed-in defaults, shared playback and saved opt-out passed on both built pages.');
 
   const password=randomUUID();
   const setup=await page('/admin',true);

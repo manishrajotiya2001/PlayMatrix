@@ -452,6 +452,16 @@ assert.equal(linked.email,'linked@gmail.com');
 assert.equal(count(),beforeLink);
 assert.equal((await liveList())[0].email,'linked@gmail.com');
 console.log('Verified visitors with no email, restricted admin access and account continuity after adding email.');
+for(const path of ['/','/library']){
+  const signed=await (await read(path,visitor)).text();
+  const guest=await (await read(path)).text();
+  assert.equal(signed.split('id="sharingChoice"').length,2);
+  assert.match(signed,/id="defaultLive" checked/);
+  assert.match(signed,/id="defaultHistory" checked/);
+  assert.match(signed,/id="enableSharing">Share both/);
+  assert.doesNotMatch(guest,/id="sharingChoice"|id="toggleBoth"|id="defaultLive"|id="defaultHistory"/);
+}
+assert.equal((await read('/sharing.html')).status,404);
 Date.now=realNow;
 sql.close();
 console.log('Built Worker passed. Verified guest and owner permissions, visit updates, SQLite migration, encoding, pagination, DB outage and all static assets.');

@@ -153,10 +153,20 @@ main:has(#player[hidden]) .modeRow{display:none}
 #accountPanel #sharingPanel{margin:18px 0 10px;padding:10px 0;border-block:1px solid var(--line)}
 #accountPanel #sharingPanel summary{flex-wrap:wrap}
 #accountPanel .sharingIntro{margin:7px 0 12px}
-#sharingChoice{padding:14px;background:var(--bar);border-radius:12px;margin-bottom:12px}
-#sharingChoice p{color:var(--text);font-weight:700;font-size:.94rem;margin-bottom:10px}
-#sharingChoice>div{display:flex;gap:8px;flex-wrap:wrap}
-#sharingChoice button{flex:1;font-weight:700}
+#toggleBoth{margin:0 0 12px;min-height:36px;padding:8px 14px;font-size:.92rem}
+#sharingChoice .dialogHead{margin-bottom:10px}
+#choiceTitle{display:flex;align-items:center;gap:10px}
+#choiceTitle [data-icon]{color:var(--accent)}
+#choiceDetails,#sharingChoice .choiceNote,.shareOption span span{font-size:.92rem;color:var(--sub);line-height:1.48}
+#sharingIdentity{color:var(--text);overflow-wrap:anywhere}
+.shareOption{display:grid;grid-template-columns:20px 1fr;align-items:start;gap:12px;padding:14px;border:1px solid var(--line);background:var(--bar);border-radius:12px;cursor:pointer}
+.shareOption+.shareOption{margin-top:10px}
+.shareOption:has(input:checked){border-color:var(--active);background:var(--accent-bg)}
+.shareOption input{margin:2px 0;width:19px;height:19px;accent-color:var(--accent);cursor:pointer}
+.shareOption span span{display:block;margin-top:3px}
+#sharingChoice .choiceNote{margin:14px 0 0}
+#sharingChoice .dialogActions{margin-top:18px;flex-wrap:wrap}
+#sharingChoice .dialogActions button{flex:1 1 145px;padding-inline:12px}
 #prefsWarning{font-size:.9rem;color:var(--error)}
 #accountPanel #liveControls{display:grid;grid-template-columns:20px 1fr;gap:10px}
 #accountPanel #shareActivity{grid-column:2;justify-self:start}

@@ -4,18 +4,21 @@ const Discovery=require('../client/discover.js');
 // Keep release-date fixtures relative to the date of the sample catalog.
 const originalNow=Date.now;
 Date.now=()=>Date.parse('2026-12-23T00:00:00Z');
-const html=read('index.html');
+const choicesTemplate=read('sharing.html');
+const html=read('index.html').replace('<!-- sharing choices -->',choicesTemplate);
+for(const id of ['defaultLive','defaultHistory'])assert(choicesTemplate.includes('id="'+id+'" checked'));
 const choices=html.split('<dialog id="accountPanel"')[1].split('</dialog>')[0];
-for(const id of ['shareActivity','sharePlays','clearShared','enableSharing','declineSharing']){
+for(const id of ['shareActivity','sharePlays','clearShared','toggleBoth']){
   assert(choices.includes('id="'+id+'"'));
   assert(!html.split('</main>')[0].includes('id="'+id+'"'));
 }
 assert(read('library.html').split('<dialog id="libraryProfile"')[1].includes('id="sharePlays"'));
 const store=new Map();
-function signedIn(uid){
+function signedIn(uid,library=false){
+  const page=library?read('library.html').replace('<!-- sharing choices -->',choicesTemplate):html;
   const ui={};
-  for(const [,id] of html.matchAll(/\bid="([\w-]+)"/g)){
-    ui[id]={dataset:{},setAttribute(k,v){this[k]=v},querySelector:()=>({focus(){}})};
+  for(const [,id] of page.matchAll(/\bid="([\w-]+)"/g)){
+    ui[id]={dataset:{},open:false,showModal(){this.open=true},close(){this.open=false},setAttribute(k,v){this[k]=v},querySelector:()=>({focus(){}})};
   }
   const requests=[],listeners={};
   const registration=(type,cb)=>(listeners[type]??=[]).push(cb);
@@ -26,26 +29,34 @@ function signedIn(uid){
     addEventListener:registration,dispatchEvent:emit};
   const window={addEventListener:registration,crypto:{randomUUID:()=>crypto.randomUUID()},setInterval(){},confirm:()=>true};
   const frame={isConnected:true};
-  ui.viewing.querySelectorAll=()=>[frame];
+  if(!library)ui.viewing.querySelectorAll=()=>[frame];
   const ctx=vm.createContext({window,document,activeAccount:account,Event,$:get,MutationObserver:class{observe(){}},
     frameMedia:new Map([[frame,{kind:'reel',key:'ig-abcde',platform:'Instagram',id:'abcde'}]]),
     localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},
     fetch:async(url,opts)=>{requests.push([url,JSON.parse(opts.body)]);return {ok:true,status:200}}});
-  for(const name of ['watch','activity','preferences'])vm.runInContext(read(name+'.js'),ctx);
+  for(const name of (library?['watch','preferences']:['watch','activity','preferences']))vm.runInContext(read(name+'.js'),ctx);
   return {window,ui,requests,emit};
 }
 const one=signedIn('one');
+assert(one.ui.sharingChoice.open);
+assert(one.ui.defaultLive.checked&&one.ui.defaultHistory.checked);
+assert.equal(one.ui.enableSharing.textContent,'Share both');
+assert(!store.size);
 assert(!one.window.watchSharing.enabled());
 assert.equal(one.ui.liveControls.dataset.sharing,'false');
 assert.equal(one.requests.length,0);
 assert(one.ui.shareFlag.hidden);
 one.ui.enableSharing.onclick();
+assert(!one.ui.sharingChoice.open);
+assert(one.ui.sharePlays.checked);
+assert.equal(one.ui.toggleBoth.textContent,'Turn both off');
 assert(one.window.watchSharing.enabled());
 assert.equal(one.ui.liveControls.dataset.sharing,'true');
 assert.equal(one.requests[0][1].items.length,1);
 assert(!one.ui.shareFlag.hidden);
 const again=signedIn('one'),other=signedIn('two');
 assert(again.window.watchSharing.enabled());
+assert(!again.ui.sharingChoice.open);
 assert.equal(again.ui.liveControls.dataset.sharing,'true');
 assert.equal(other.requests.length,0);
 assert(!other.window.watchSharing.enabled());
@@ -62,7 +73,49 @@ assert.equal(again.ui.liveControls.dataset.sharing,'false');
 assert.equal(again.requests.at(-1)[1].items.length,0);
 assert.equal(signedIn('one').requests.length,0);
 assert(!signedIn('two').window.watchSharing.enabled());
-console.log('Account controls, opt-in defaults, returning users, separate switches, revocation and cross-account isolation passed.');
+const off=signedIn('two');
+assert(!off.ui.sharingChoice.open);
+assert.equal(off.ui.toggleBoth.textContent,'Turn both on');
+off.ui.toggleBoth.onclick();
+assert(off.ui.sharePlays.checked&&off.ui.liveControls.dataset.sharing==='true');
+assert.equal(off.ui.toggleBoth.textContent,'Turn both off');
+off.ui.toggleBoth.onclick();
+assert(!off.ui.sharePlays.checked&&off.ui.liveControls.dataset.sharing==='false');
+assert.equal(signedIn('two').requests.length,0);
+const historyOnly=signedIn('three');
+historyOnly.ui.defaultLive.checked=false;
+historyOnly.ui.defaultLive.onchange();
+assert.equal(historyOnly.ui.enableSharing.textContent,'Share history');
+historyOnly.ui.enableSharing.onclick();
+assert(historyOnly.window.watchSharing.enabled());
+assert(!historyOnly.requests.length);
+const libraryVisit=signedIn('three',true);
+assert(libraryVisit.ui.sharePlays.checked&&!libraryVisit.ui.sharingChoice.open);
+const inLibrary=signedIn('four',true);
+assert(inLibrary.ui.sharingChoice.open&&inLibrary.ui.defaultLive.checked&&inLibrary.ui.defaultHistory.checked);
+assert(!inLibrary.ui.sharePlays.checked);
+inLibrary.ui.enableSharing.onclick();
+assert(inLibrary.ui.sharePlays.checked);
+const playerVisit=signedIn('four');
+assert(playerVisit.ui.sharePlays.checked&&playerVisit.ui.liveControls.dataset.sharing==='true');
+assert(!playerVisit.ui.sharingChoice.open);
+const liveOnly=signedIn('five');
+liveOnly.ui.defaultHistory.checked=false;
+liveOnly.ui.defaultHistory.onchange();
+assert.equal(liveOnly.ui.enableSharing.textContent,'Share live activity');
+liveOnly.ui.enableSharing.onclick();
+assert(!liveOnly.window.watchSharing.enabled());
+assert.equal(liveOnly.requests[0][0],'/api/live');
+const pending=signedIn('six'),parallel=signedIn('six');
+pending.ui.sharingChoice.oncancel({preventDefault(){}});
+parallel.emit({type:'storage',key:'playmatrix-sharing-v1:six'});
+assert(!parallel.ui.sharingChoice.open&&!parallel.requests.length);
+assert(!signedIn('six').ui.sharingChoice.open);
+store.delete('playmatrix-sharing-v1:four');
+playerVisit.emit({type:'storage',key:'playmatrix-sharing-v1:four'});
+assert(playerVisit.ui.sharingChoice.open&&!playerVisit.window.watchSharing.enabled());
+assert.equal(playerVisit.requests.at(-1)[1].items.length,0);
+console.log('Both sharing defaults, first-use confirmation, saved opt-outs, one-click changes, player/library sync and isolation passed.');
 
 for(const phrase of ['new punjabi song','New Punjabi Songs','ਪੰਜਾਬੀ ਗੀਤ','punjabi gana','Karan Aujla','latest hindi songs']){
   assert(Discovery.isQuery(phrase));

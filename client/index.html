@@ -146,6 +146,7 @@
   <div id="menu" role="group" aria-label="Actions" hidden></div>
   <dialog id="popup" aria-labelledby="dialogTitle"></dialog>
 <!-- member -->
+  <!-- sharing choices -->
   <dialog id="accountPanel" aria-labelledby="accountTitle">
     <div class="dialogHead">
       <h2 id="accountTitle">My account</h2>
@@ -160,11 +161,7 @@
     <details id="sharingPanel">
       <summary><span data-icon="ShieldCheck"></span>Activity &amp; history <span id="sharingStatus">Sharing off</span></summary>
       <p class="sharingIntro">Your choices apply to this account in this browser. Search terms, device files and direct links stay out of the owner’s activity reports.</p>
-      <div id="sharingChoice" hidden>
-        <p>Share live activity and watch history with the owner whenever you use PlayMatrix here?</p>
-        <div><button type="button" class="secondary" id="enableSharing">Yes, share both</button>
-        <button type="button" class="secondary" id="declineSharing">No, keep private</button></div>
-      </div>
+      <button type="button" id="toggleBoth" class="secondary">Turn both on</button>
       <p id="prefsWarning" hidden role="status"></p>
     <section id="liveControls" hidden aria-label="Video activity sharing">
       <span data-icon="ShieldCheck"></span>

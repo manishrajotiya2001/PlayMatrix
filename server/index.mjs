@@ -50,7 +50,7 @@ const loginPage=`<!doctype html>
     <summary>Phone sign-in asks for a different method?</summary>
     <p>Use the method you originally used for the account shown. If you signed up with Google, choose <strong>Continue with Google</strong> and select that Gmail account.</p>
   </details>
-  <p class="smallNote">The owner can see your visit times and any name or email shared by ChatGPT. Saved links stay on your device. Sharing live activity and watch history is optional.</p>
+  <p class="smallNote">The owner can see your visit times and any name or email shared by ChatGPT. Saved links stay on your device. Live activity and watch history are optional. On first use, both are preselected for you to review before sharing.</p>
 </main></body></html>`;
 
 function adminEntry(signedIn){
@@ -225,6 +225,7 @@ export default {
       const data=encodeURIComponent(JSON.stringify(user?{...user,recorded,unlocked}:null));
       let markup=assets[admin?'/admin.html':library?'/library.html':'/index.html'].body.replace('__PLAYNEST_ACCOUNT__',data);
       if(library&&!unlocked)markup=markup.replace(/<!-- manage -->[\s\S]*?<!-- end manage -->/g,'');
+      if(user&&!admin)markup=markup.replace('<!-- sharing choices -->',assets['/sharing.html'].body);
       if(!user){
         // No directory, account controls, sharing scripts or sign-out link on guest pages.
         markup=markup.replace(/<!-- member -->[\s\S]*?<!-- end member -->/g,'')

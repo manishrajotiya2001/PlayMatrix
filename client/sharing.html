@@ -1,0 +1,19 @@
+<dialog id="sharingChoice" aria-labelledby="choiceTitle" aria-describedby="choiceDetails">
+  <div class="dialogHead">
+    <h2 id="choiceTitle"><span data-icon="ShieldCheck"></span>Share with the owner?</h2>
+  </div>
+  <p id="choiceDetails">Choose what the PlayMatrix owner can see for <strong id="sharingIdentity"></strong>. Your choices apply in this browser. Change them anytime in Account.</p>
+  <label class="shareOption">
+    <input type="checkbox" id="defaultLive" checked autocomplete="off" aria-describedby="liveSummary">
+    <span><strong>Live video activity</strong><span id="liveSummary">Show video links and YouTube playback status while your player tab is visible. Instagram shows only which video is open.</span></span>
+  </label>
+  <label class="shareOption">
+    <input type="checkbox" id="defaultHistory" checked autocomplete="off" aria-describedby="watchSummary">
+    <span><strong>Watch history</strong><span id="watchSummary">Share the last play of each YouTube or library video for 7 days, up to 100 videos.</span></span>
+  </label>
+  <p class="choiceNote">Sharing starts after you confirm. Files, direct links and earlier browser history stay private.</p>
+  <div class="dialogActions">
+    <button type="button" class="secondary" id="declineSharing">Keep both off</button>
+    <button type="button" class="primary" id="enableSharing">Share both</button>
+  </div>
+</dialog>
