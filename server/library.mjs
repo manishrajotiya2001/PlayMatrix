@@ -144,3 +144,35 @@ async function historyApi(request,env,user,url){
   await db.batch([purge,upsert,trim]);
   return json({ok:true});
 }
+
+// Called only after both the hosting identity and owner session checks pass.
+// Keep the viewer search out of URLs and send only the current page to the client.
+async function sharedHistoryReport(request,db){
+  if(request.method!=='POST')return json({error:'Method not allowed.'},405);
+  if(request.headers.get('x-playmatrix-admin')!=='1'||request.headers.get('content-type')!=='application/json'||
+    (request.headers.has('origin')&&request.headers.get('origin')!==new URL(request.url).origin))return json({error:'Forbidden'},403);
+  if(Number(request.headers.get('content-length'))>2048)return json({error:'Query too long.'},413);
+  let input;
+  try{input=await request.json()}catch{return json({error:'Invalid search.'},400)}
+  const {query='',kind='all',offset=0}=input||{};
+  if(typeof query!=='string'||query.length>120||!['all','video','shorts','library'].includes(kind)||
+     !Number.isSafeInteger(offset)||offset<0||offset>10000000)return json({error:'Invalid search.'},400);
+  const stamp=Date.now(),cutoff=stamp-historyWindow,limit=12;
+  let scope=' FROM playmatrix_history h JOIN playnest_accounts a ON h.user_id=a.user_id WHERE h.played>?';
+  const params=[cutoff];
+  if(kind!=='all'){scope+=' AND h.kind=?';params.push(kind)}
+  if(query.trim()){
+    scope+=" AND instr(lower(coalesce(a.full_name,'')||' '||a.email||' '||h.title||' '||h.video_id),lower(?))>0";
+    params.push(query.trim());
+  }
+  const [,totals,records]=await db.batch([
+    db.prepare('DELETE FROM playmatrix_history WHERE played<=?').bind(cutoff),
+    db.prepare('SELECT count(*) AS total,count(DISTINCT h.user_id) AS viewers'+scope).bind(...params),
+    db.prepare("SELECT a.rowid AS accountNumber,coalesce(nullif(a.full_name,''),nullif(a.email,''),'Visitor '||a.rowid) AS name,"+
+      'a.email,h.video_id AS id,h.title,h.kind,h.played'+scope+' ORDER BY h.played DESC,h.rowid DESC LIMIT ? OFFSET ?')
+      .bind(...params,limit,offset)
+  ]);
+  return json({...totals.results[0],now:stamp,limit,items:records.results.map(row=>({...row,
+    href:row.kind==='library'?'/library?v='+row.id:'https://www.youtube.com/'+(row.kind==='shorts'?'shorts/':'watch?v=')+row.id
+  }))});
+}

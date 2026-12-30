@@ -27,7 +27,7 @@
       }
       const check=await fetch('/api/admin/session',{cache:'no-store',credentials:'same-origin',redirect:'error'});
       if(!check.ok)return warn('Your password was accepted. Allow cookies for PlayMatrix, then reload to sign in.');
-      location.replace(location.pathname==='/accounts'?'/accounts':'/admin');
+      location.replace(location.hash==='#history'?'/admin#history':location.pathname==='/accounts'?'/accounts':'/admin');
     }catch{warn('Unable to unlock the portal. Check your connection and try again.')}
     finally{password.value='';confirm.value='';submit.disabled=false}
   };

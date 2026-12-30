@@ -220,8 +220,122 @@
   byId('earlier').onclick=()=>{page--;render()};
   byId('later').onclick=()=>{page++;render()};
 
+  let inHistory=false,feedOffset=0,feedGeneration=0,feedTimer,feedSnapshot='',feedLimit=12;
+  function feedRow(item){
+    const li=node('li',null),profile=node('div',null,'accountCell');
+    const initials=item.name.trim().split(/\s+/).slice(0,2).map(w=>Array.from(w)[0]).join('').toUpperCase();
+    const avatar=node('span',initials||'?', 'accountAvatar');
+    avatar.setAttribute('aria-hidden','true');
+    const user=node('div',null,'profileText');
+    user.append(node('strong',item.name));
+    if(item.email&&item.email!==item.name)user.append(node('span',item.email));
+    const drill=node('button','View history','historyButton');
+    drill.type='button';drill.setAttribute('aria-haspopup','dialog');
+    drill.setAttribute('aria-label','All shared videos for '+(item.email||item.name));
+    drill.onclick=()=>showHistory(item);
+    user.append(drill);profile.append(avatar,user);
+    const video=node('div',null,'feedVideo');
+    const link=node('a',item.title||item.id,'mediaTitle');
+    link.href=item.href;link.target='_blank';link.rel='noopener noreferrer';
+    const arrow=node('span',null);arrow.innerHTML=svg('ExternalLink');link.append(arrow);
+    video.append(link,node('span',item.kind==='library'?'Ad-free library':types[item.kind],'feedKind'));
+    const stamp=node('time',formatDate.format(item.played));
+    stamp.dateTime=new Date(item.played).toISOString();
+    stamp.append(node('span',formatTime.format(item.played)));
+    li.append(profile,video,stamp);
+    return li;
+  }
+  function clearReport(message='Loading shared history…'){
+    feedSnapshot='';
+    byId('feedList').replaceChildren();
+    byId('feedSummary').textContent='Last 7 days';
+    byId('feedCount').textContent='';
+    byId('feedPages').hidden=true;
+    byId('feedEmpty').hidden=false;
+    byId('feedClear').hidden=true;
+    byId('feedMessage').textContent=message;
+  }
+  async function loadReport(pulse=false){
+    if(expired||!inHistory||document.visibilityState==='hidden')return;
+    const generation=++feedGeneration;
+    const current=()=>generation===feedGeneration&&!expired&&inHistory;
+    const query=byId('feedQuery').value.trim(),kind=byId('feedType').value||'all';
+    byId('historyPane').setAttribute('aria-busy','true');
+    try{
+      if(pulse){
+        const seen=await getJson('/api/seen',{method:'POST',headers:{'X-Playnest-Visit':'1'}});
+        if(!current())return;
+        if(seen.uid!==account.uid){leave();return}
+      }
+      const data=await getJson('/api/admin/history',{method:'POST',
+        headers:{'content-type':'application/json','X-PlayMatrix-Admin':'1'},
+        body:JSON.stringify({query,kind,offset:feedOffset})});
+      if(!current())return;
+      if(feedOffset&&feedOffset>=data.total){feedOffset=0;return loadReport()}
+      const {items,total,viewers,limit}=data;
+      feedLimit=limit;
+      const snapshot=JSON.stringify(items);
+      if(feedSnapshot!==snapshot){byId('feedList').replaceChildren(...items.map(feedRow));feedSnapshot=snapshot}
+      byId('feedSummary').textContent='Last 7 days · '+viewers+(viewers===1?' viewer':' viewers');
+      byId('feedCount').textContent=total?(feedOffset+1)+'–'+(feedOffset+items.length)+' of '+total:'No records';
+      byId('feedPages').hidden=total<=limit;
+      byId('feedBack').disabled=feedOffset===0;
+      byId('feedNext').disabled=feedOffset+limit>=total;
+      byId('feedEmpty').hidden=total>0;
+      const filtered=Boolean(query)||kind!=='all';
+      byId('feedClear').hidden=!filtered;
+      byId('feedMessage').textContent=filtered?'No shared videos match your search.':'No shared plays yet. Signed-in viewers can choose to share watch history under Account → Activity & history.';
+      byId('updated').textContent='Updated '+formatTime.format(data.now);
+      if(historyDialog.open)await loadHistory();
+    }catch{
+      if(!current())return;
+      clearReport('Couldn’t load shared history. Select Refresh to try again.');
+      if(historyDialog.open)historyDialog.close();
+    }finally{if(current())byId('historyPane').setAttribute('aria-busy','false')}
+  }
+  function changeView(historyMode){
+    inHistory=historyMode;feedGeneration++;
+    if(feedTimer)clearTimeout(feedTimer);
+    if(historyDialog.open)historyDialog.close();
+    byId('viewHistory').setAttribute('aria-pressed',String(inHistory));
+    byId('viewAccounts').setAttribute('aria-pressed',String(!inHistory));
+    byId('directoryPane').hidden=inHistory;
+    byId('historyPane').hidden=!inHistory;
+    byId('updated').textContent='';
+    if(inHistory)return loadReport();
+    clearReport();
+    return refresh();
+  }
+  function switchPane(on){
+    if(window.history?.replaceState)window.history.replaceState(null,'',on?'/admin#history':'/admin');
+    return changeView(on);
+  }
+  byId('viewHistory').onclick=()=>switchPane(true);
+  byId('viewAccounts').onclick=()=>switchPane(false);
+  window.addEventListener('hashchange',()=>changeView(location.hash==='#history'));
+  function showPage(offset){
+    if(feedTimer)clearTimeout(feedTimer);
+    feedOffset=Math.max(0,offset);
+    clearReport();
+    return loadReport();
+  }
+  byId('feedBack').onclick=()=>showPage(feedOffset-feedLimit);
+  byId('feedNext').onclick=()=>showPage(feedOffset+feedLimit);
+  byId('feedType').onchange=()=>showPage(0);
+  byId('feedQuery').oninput=()=>{
+    feedGeneration++;
+    clearTimeout(feedTimer);
+    clearReport();feedOffset=0;
+    feedTimer=setTimeout(()=>loadReport(),250);
+  };
+  byId('feedClear').onclick=()=>{
+    byId('feedQuery').value='';byId('feedType').value='all';
+    return showPage(0);
+  };
+
   function leave(){
     expired=true;
+    clearReport('');
     rows=[];
     byId('people').replaceChildren();
     if(historyDialog.open)historyDialog.close();
@@ -236,6 +350,7 @@
     return res.json();
   }
   async function refresh(pulse=false){
+    if(inHistory)return loadReport(pulse);
     if(expired || loading || document.visibilityState==='hidden')return;
     loading=true;
     byId('reloadData').disabled=true;
@@ -253,6 +368,7 @@
         nextRows.push(...data.accounts);
         offset=data.next;stamp=data.now;
       }while(offset!==null);
+      if(expired||inHistory)return;
       unavailable=false;
       rows=nextRows;
       now=stamp;
@@ -280,5 +396,6 @@
   window.addEventListener('pageshow',ev=>{if(ev.persisted)leave()});
   let tick=0;
   window.setInterval(()=>refresh(++tick%6===0),10000);
-  refresh(!account.recorded);
+  if(location.hash==='#history')changeView(true);
+  else refresh(!account.recorded);
 })();

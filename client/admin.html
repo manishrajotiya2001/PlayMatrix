@@ -41,6 +41,12 @@
           <button type="button" id="reloadData" class="secondary"><span data-icon="RefreshCw"></span>Refresh</button>
         </div>
       </div>
+      <div class="portalViews" role="group" aria-label="Admin views">
+        <button id="viewAccounts" type="button" aria-pressed="true" aria-controls="directoryPane"><span data-icon="UsersRound"></span>Accounts</button>
+        <button id="viewHistory" type="button" aria-pressed="false" aria-controls="historyPane"><span data-icon="History"></span>Watch history</button>
+      </div>
+    </section>
+    <div id="directoryPane">
       <div class="metrics" role="group" aria-label="Filter accounts">
         <button type="button" class="metric" id="all" aria-pressed="true">
           <span data-icon="UsersRound"></span><span>All accounts</span>
@@ -59,7 +65,6 @@
           <strong id="gmailCount">–</strong>
         </button>
       </div>
-    </section>
     <section class="directory" aria-labelledby="listHeading">
       <div class="directoryHeader">
         <h2 id="listHeading">Signed-in accounts</h2>
@@ -102,6 +107,37 @@
       </div>
     </section>
     <p class="adminNote"><span data-icon="Info"></span><span>Only you can see this list. It refreshes every 10 seconds. YouTube can report playing or paused. Open means a video is loaded in PlayMatrix and playback is unconfirmed. Instagram only shows Open. Times are local.</span></p>
+    </div>
+    <section id="historyPane" hidden aria-label="Centralized watch history">
+      <div class="directory">
+        <div class="directoryHeader">
+          <div><h2>Shared watch history</h2><p id="feedSummary" role="status"></p></div>
+          <div class="adminFilters">
+            <label class="accountSearch"><span data-icon="Search"></span><input id="feedQuery" type="search" maxlength="120" placeholder="Search viewer or video" aria-label="Search by name, email, title or video ID" autocomplete="off"></label>
+            <label class="sortBox"><select id="feedType" aria-label="Video source">
+              <option value="all">All sources</option>
+              <option value="video">YouTube</option>
+              <option value="shorts">YouTube Shorts</option>
+              <option value="library">Ad-free library</option>
+            </select><span data-icon="ChevronDown"></span></label>
+          </div>
+        </div>
+        <div class="feedHead" aria-hidden="true"><span>Viewer</span><span>Video</span><span>Last played</span></div>
+        <ol id="feedList" aria-label="Most recently shared plays"></ol>
+        <div class="noResults" id="feedEmpty" role="status">
+          <p id="feedMessage">Loading shared history…</p>
+          <button class="secondary" id="feedClear" type="button" hidden>Clear filters</button>
+        </div>
+        <div class="listFooter">
+          <span id="feedCount"></span>
+          <div class="pageControls" id="feedPages" hidden>
+            <button type="button" class="secondary" id="feedBack">Previous</button>
+            <button type="button" class="secondary" id="feedNext">Next</button>
+          </div>
+        </div>
+      </div>
+      <p class="adminNote"><span data-icon="ShieldCheck"></span><span>Only you can see these records. Each row shows a viewer’s latest shared play of one video in the last 7 days, up to 100 videos per viewer. Times use your local time zone. Guest activity, Instagram, device files and direct links are excluded.</span></p>
+    </section>
     <noscript>Enable JavaScript to view signed-in accounts.</noscript>
   </main>
   <dialog id="watchDialog" aria-labelledby="watchHeading">

@@ -40,6 +40,12 @@ const context=vm.createContext({
     calls.push(path);
     assert.equal(options.cache,'no-store');
     if(failure)return {status:failure,ok:false};
+    if(path==='/api/admin/history'){
+      assert.equal(options.method,'POST');
+      const {query,kind,offset}=JSON.parse(options.body);
+      const visible=!query&&kind!=='shorts';
+      return {ok:true,json:async()=>({items:visible?[{name:'Viewer A',email:'viewer@example.org',accountNumber:2,kind:'video',id:'M7lc1UVf-VE',title:'<script>Sample',href:'https://www.youtube.com/watch?v=M7lc1UVf-VE',played:now}]:[],now,limit:12,total:visible?13:0,viewers:visible?2:0})};
+    }
     if(path==='/api/seen')return {status:200,ok:true,json:async()=>({uid:owner.uid})};
     if(path==='/api/history?account=2')return {ok:true,json:async()=>({history:[
       {kind:'library',id:'id',href:'/library?v=id',played:now,title:'<img>Portrait'}
@@ -112,7 +118,24 @@ async function run(){
   assert.equal(ui.sharedTotal.textContent,'–');
   assert.equal(ui.people.children[0].children[1].children[0].textContent,'Update unavailable');
   failure=null;await interval();assert.equal(ui.error.hidden,true);
-  failure=403;await interval();assert.equal(ui.people.children.length,0);assert.equal(replacement,'/admin');
+  await ui.viewHistory.onclick();
+  assert(ui.directoryPane.hidden&&!ui.historyPane.hidden);
+  assert.match(ui.feedSummary.textContent,/2 viewers/);
+  assert.equal(ui.feedList.children.length,1);
+  const first=ui.feedList.children[0];
+  assert.equal(first.children[1].children[0].textContent,'<script>Sample');
+  assert.equal(first.children[1].children[0].rel,'noopener noreferrer');
+  await first.children[0].children[1].children[2].onclick();
+  assert(ui.watchDialog.open);ui.watchClose.onclick();
+  await ui.feedNext.onclick();assert(ui.feedNext.disabled);
+  await ui.feedBack.onclick();assert(ui.feedBack.disabled);
+  ui.feedType.value='shorts';await ui.feedType.onchange();
+  assert(!ui.feedEmpty.hidden);assert(!ui.feedClear.hidden);
+  await ui.feedClear.onclick();assert(ui.feedEmpty.hidden);
+  await ui.viewAccounts.onclick();
+  assert.equal(ui.feedList.children.length,0);
+  await ui.viewHistory.onclick();
+  failure=403;await interval();assert.equal(ui.feedList.children.length,0);assert.equal(ui.people.children.length,0);assert.equal(replacement,'/admin');
   console.log('Admin UI tests passed for owner entry, video status, links, viewer filters, activity totals, sorting, pagination, refresh and session expiry.');
 }
 run().catch(e=>{console.error(e);process.exitCode=1});

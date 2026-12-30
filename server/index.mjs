@@ -151,10 +151,11 @@ async function api(request,env,user,url) {
     if(request.method==='GET')return await isUnlocked(request,env,user)?json({ok:true}):json({error:'Admin password required.'},403);
     return ownerAccess(request,env,user);
   }
-  if(library||path==='/api/accounts'||(path==='/api/history'&&request.method==='GET')){
+  if(library||path==='/api/accounts'||path==='/api/admin/history'||(path==='/api/history'&&request.method==='GET')){
     if(!user.owner)return json({error:'Owner account required.'},403);
     if(!await isUnlocked(request,env,user))return json({error:'Unlock the admin portal first.'},403);
   }
+  if(path==='/api/admin/history')return sharedHistoryReport(request,env.DB);
   if(library)return libraryApi(request,env,user,path);
   if(url.pathname==='/api/history')return historyApi(request,env,user,url);
   if(url.pathname==='/api/live')return shareActivity(request,env.DB,user);
@@ -229,7 +230,9 @@ export default {
         markup=markup.replace(/<!-- member -->[\s\S]*?<!-- end member -->/g,'')
           .replace('id="guestSignIn" hidden','id="guestSignIn"');
       }
-      return html(markup,head);
+      const page=html(markup,head);
+      if(admin)page.headers.set('content-security-policy',"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+      return page;
     }
     if(path.endsWith('.html'))return new Response('Not found',{status:404,headers:privateHeaders});
     const file=Object.hasOwn(assets,path)?assets[path]:null;

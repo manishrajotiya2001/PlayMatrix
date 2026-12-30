@@ -168,3 +168,32 @@
 #unlockError{margin-top:14px;font-size:.9rem;color:var(--error)}
 #lockAdmin{min-height:36px;font-size:.92rem;color:var(--accent)}
 @media(max-width:650px){.adminPage .adminBar{flex-wrap:wrap;gap:10px;padding:12px 0}.adminBar .adminNav{gap:12px}}
+
+.portalViews{display:flex;gap:5px;padding:4px;width:fit-content;background:var(--panel);border:1px solid var(--line);border-radius:13px;margin-top:26px}
+.portalViews button{display:inline-flex;gap:8px;align-items:center;justify-content:center;padding:10px 16px;border-radius:9px;color:var(--sub);font-size:.97rem}
+.portalViews button:hover{background:var(--hover);color:var(--text)}
+.portalViews button[aria-pressed=true]{background:var(--accent-bg);color:var(--accent)}
+#historyPane,.adminPage .metrics{margin-top:20px}
+#feedSummary,#feedList time span,.feedKind{font-size:.9rem;color:var(--sub);font-weight:400}
+#feedSummary{margin-top:5px}
+#feedList{margin:0;list-style:none;padding:0}
+.feedHead,#feedList li{display:grid;grid-template-columns:minmax(0,31fr) minmax(0,45fr) minmax(0,24fr);align-items:center;gap:18px;padding:18px 24px;overflow-wrap:anywhere}
+.feedHead{background:var(--bar);font-size:.9rem;color:var(--sub);padding-block:13px;border-block:1px solid var(--line)}
+#feedList li+li{border-top:1px solid var(--line)}
+#feedList .profileText{min-width:0}
+#feedList .profileText strong,#feedList .profileText>span{white-space:normal;overflow-wrap:anywhere}
+#feedList time{font-size:.96rem}
+#feedList time span,.feedKind{display:block;margin-top:4px}
+#feedList .mediaTitle{display:inline-flex;max-width:100%;overflow-wrap:anywhere;white-space:normal;gap:6px}
+#feedList .historyButton{text-align:left}
+@media(max-width:760px){
+  .feedHead{display:none}
+  #feedList li{grid-template-columns:minmax(0,1fr) auto;padding:16px 18px;gap:12px}
+  #feedList .feedVideo{grid-row:2;grid-column:1/-1}
+  #feedList time{text-align:right;font-size:.87rem}
+  #feedList .accountAvatar{display:none}
+  #historyPane .adminFilters{display:grid;grid-template-columns:1fr}
+  #historyPane .sortBox select{width:100%}
+  .portalViews{width:100%}
+  .portalViews button{flex:1 1 auto;font-size:.88rem;padding-inline:6px;gap:6px}
+}
