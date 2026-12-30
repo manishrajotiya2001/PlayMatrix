@@ -8,6 +8,9 @@ const formats={
   '.woff':'font/woff',
   '.webp':'image/webp',
   '.svg':'image/svg+xml',
+  '.webmanifest':'application/manifest+json',
+  '.mp4':'video/mp4',
+  '.png':'image/png',
 };
 const files={};
 async function collect(dir){
@@ -16,7 +19,7 @@ async function collect(dir){
     if(ent.isDirectory()){await collect(url);continue}
     const ext=extname(url);
     if(!formats[ext]||!ent.isFile())throw Error('Unexpected asset '+url);
-    const binary=ext==='.webp'||ext==='.woff';
+    const binary=['.webp','.woff','.png','.mp4'].includes(ext);
     files[url]={type:formats[ext],binary,body:await readFile('client'+url,binary?'base64':'utf8')};
   }
 }

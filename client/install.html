@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Install &amp; test · PlayMatrix</title>
+  <meta name="description" content="Install PlayMatrix on a phone or computer and run a six-second video test.">
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/install.css">
+</head>
+<body>
+  <header>
+    <div class="setupWrap setupBar">
+      <a href="/" class="brand"><img src="/assets/logo.svg" width="38" height="38" alt="">PlayMatrix</a>
+      <a href="/" class="button secondary">Open player <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main class="setupWrap">
+    <section class="intro">
+      <img class="appBadge" alt="" width="84" height="84" src="/assets/app-192.png">
+      <div><p id="appMode">Browser</p><h1 id="pageHeading">Install PlayMatrix</h1>
+        <p id="intro">Launch the player from your home screen or desktop. You’ll need an internet connection.</p>
+      </div>
+    </section>
+    <a class="jumpTest" href="#test">Try the 6-second video first <span aria-hidden="true">↓</span></a>
+    <div class="setupGrid">
+      <section class="panel installPanel" aria-labelledby="installHeading">
+        <h2 id="installHeading">Set up your device</h2>
+        <button type="button" id="installApp" class="primary" hidden>Install PlayMatrix</button>
+        <p id="installStatus" role="status"></p>
+        <div id="instructions">
+          <div class="devicePicker" role="group" aria-label="Installation instructions">
+            <button type="button" data-for="android" aria-controls="androidSteps">Android</button>
+            <button type="button" data-for="ios" aria-controls="iosSteps">iPhone / iPad</button>
+            <button type="button" data-for="desktop" aria-controls="desktopSteps">Computer</button>
+          </div>
+          <ol id="androidSteps">
+            <li>Open this page in <b>Chrome</b> and tap the <b>⋮</b> menu.</li>
+            <li>Choose <b>Install and create shortcut</b> or <b>Add to Home screen</b>, then <b>Install</b>.</li>
+            <li>Tap the <b>PlayMatrix</b> icon on your home screen.</li>
+          </ol>
+          <ol id="iosSteps" hidden>
+            <li>Open this page in <b>Safari</b> and tap <b>Share</b>.</li>
+            <li>Select <b>Add to Home Screen</b>. Turn on <b>Open as Web App</b> if shown, then tap <b>Add</b>.</li>
+            <li>Tap the <b>PlayMatrix</b> icon on your home screen.</li>
+          </ol>
+          <ol id="desktopSteps" hidden>
+            <li>Open this page in <b>Chrome</b> or <b>Edge</b>.</li>
+            <li>Select the <b>Install</b> icon in the address bar, or use the browser’s app menu to install this page.</li>
+            <li>Open <b>PlayMatrix</b> from your computer’s apps list.</li>
+          </ol>
+          <p class="tip">Inside another app? Copy the link and open it in your browser.</p>
+        </div>
+        <div class="transfer">
+          <img src="/assets/install-qr.png" width="108" height="108" alt="QR code for the PlayMatrix installation page">
+          <div><h3>Try on another device</h3>
+            <p>Scan the code or copy the install link.</p>
+            <button id="copyInstall" type="button">Copy link</button>
+            <span id="copyStatus" role="status"></span>
+          </div>
+        </div>
+      </section>
+      <section class="panel testPanel" id="test" aria-labelledby="testHeading">
+        <div class="testTitle"><h2 id="testHeading">Test playback</h2><span>6 sec · Silent</span></div>
+        <video id="testClip" width="768" height="432" controls muted playsinline preload="none" poster="/assets/playback-test.webp" src="/assets/playback-test.mp4" aria-label="PlayMatrix moving logo with a six-second progress ring">Video playback is unavailable in this browser.</video>
+        <button type="button" class="primary" id="runTest"><span aria-hidden="true">▶</span> Play test video</button>
+        <p id="testResult" role="status">Check video playback without signing in or sharing watch history.</p>
+        <div class="next"><a href="/">Open PlayMatrix <span aria-hidden="true">→</span></a>
+          <p>Sign in, paste a YouTube or Instagram link, then press Play in the player.</p></div>
+      </section>
+    </div>
+    <noscript>Enable JavaScript to select your device and check test playback. You can also use the video controls directly.</noscript>
+  </main>
+</body>
+</html>

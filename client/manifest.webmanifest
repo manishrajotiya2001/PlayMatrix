@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "PlayMatrix",
+  "short_name": "PlayMatrix",
+  "description": "Watch videos in tabs or a grid and open the PlayMatrix video library.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "lang": "en",
+  "background_color": "#0e1012",
+  "theme_color": "#0e1012",
+  "categories": ["entertainment", "multimedia"],
+  "icons": [
+    {"src":"/assets/app-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"/assets/app-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"/assets/app-maskable.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ],
+  "shortcuts": [
+    {"name":"Ad-free library","url":"/library"},
+    {"name":"Saved videos","url":"/#saved"},
+    {"name":"Test playback","url":"/install#test"}
+  ]
+}

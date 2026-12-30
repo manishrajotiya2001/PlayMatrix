@@ -1,0 +1,72 @@
+.setupWrap{width:min(91%,1040px);margin-inline:auto}
+.setupBar,.intro,.devicePicker,.transfer,.testTitle{display:flex;align-items:center}
+.setupBar{justify-content:space-between;min-height:76px;gap:12px}
+.setupBar a.secondary{font-weight:700}
+.setupBar a.secondary span{font-size:1.1rem}
+main.setupWrap{padding-top:clamp(26px,4vw,54px);padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+.intro{gap:23px;margin-bottom:30px}
+.appBadge{flex:none;border-radius:22%;box-shadow:0 0 0 1px var(--edge)}
+#appMode{display:flex;align-items:center;gap:7px;font-size:.88rem;font-weight:700;color:var(--accent)}
+#appMode::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.intro h1{font-size:clamp(1.85rem,3.4vw,2.55rem);letter-spacing:-.047em;margin:3px 0 5px}
+#intro,.panel p,.testTitle span{color:var(--sub)}
+.jumpTest{display:none}
+.setupGrid{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.panel{padding:clamp(20px,2.4vw,28px);border-radius:20px;background:var(--panel);border:1px solid var(--line);min-width:0}
+.panel h2{font-size:1.4rem}
+.panel .primary{width:100%;margin-top:18px;min-height:48px}
+.panel p{font-size:.95rem;line-height:1.5}
+.devicePicker{padding:4px;border:1px solid var(--line);background:var(--bar);border-radius:13px;gap:4px;margin:18px 0 20px}
+.devicePicker button{flex:1;font-size:.92rem;padding:7px 4px;min-height:40px;color:var(--sub)}
+.devicePicker button:hover{background:var(--raised);color:var(--text)}
+.devicePicker button[aria-pressed=true]{color:var(--accent);background:var(--accent-bg)}
+ol{counter-reset:count;list-style:none;padding:0;margin:0}
+li{counter-increment:count;display:block;position:relative;padding:1px 0 1px 40px;color:var(--sub);margin-bottom:15px;line-height:1.5}
+li::before{content:counter(count);position:absolute;left:0;top:0;background:var(--raised);color:var(--text);border-radius:50%;display:grid;place-items:center;min-width:27px;height:27px;font-size:.87rem;font-weight:700}
+li b{color:var(--text)}
+.panel .tip{font-size:.88rem}
+.transfer,.next{margin-top:21px;border-top:1px solid var(--line);padding-top:21px}
+.transfer{gap:17px}
+.transfer img{border-radius:9px;flex:none;image-rendering:pixelated}
+.transfer h3,.next a{font-size:1.03rem;letter-spacing:-.02em}
+.transfer p,.next p{font-size:.91rem;margin-top:5px}
+#copyInstall,.next a{font-weight:700;color:var(--accent)}
+#copyInstall{min-height:36px;font-size:.93rem;display:inline-flex}
+#copyInstall:hover,.next a:hover{text-decoration:underline;text-underline-offset:3px}
+#copyStatus{font-size:.86rem;color:var(--sub);overflow-wrap:anywhere}
+#copyStatus:not(:empty){display:block}
+.testTitle{justify-content:space-between;gap:8px;flex-wrap:wrap}
+.testTitle span{font-size:.88rem}
+#test{scroll-margin-top:20px}
+#testClip{display:block;border-radius:13px;width:100%;height:auto;aspect-ratio:16/9;background:#0a1316;margin-top:18px}
+#testResult,#installStatus:not(:empty){margin-top:12px}
+#testResult[data-state=pass],#installStatus{color:var(--accent)}
+#testResult[data-state=error]{color:var(--error)}
+@media(max-width:790px){
+ .setupWrap{width:min(92%,550px)}
+ .setupGrid{grid-template-columns:1fr;gap:18px}
+ .jumpTest{display:inline-block;color:var(--accent);font-weight:700;font-size:.94rem;margin:-5px 0 16px;padding-block:6px}
+ .setupWrap:has(#instructions[hidden]) .jumpTest{display:none}
+ .intro{align-items:flex-start;gap:14px;margin-bottom:20px}
+ .appBadge{width:60px;height:60px}
+ #intro{font-size:.925rem;margin-top:10px;margin-left:-74px}
+ .intro h1{font-size:1.65rem}
+ .setupBar{min-height:64px}
+ .setupBar .brand{font-size:1.27rem;gap:4px}
+ .setupBar .secondary{padding:0 10px;min-height:36px}
+ .panel h2{font-size:1.25rem}
+ .testPanel{grid-row:1}
+ .setupGrid:has(#instructions:not([hidden])) .testPanel{grid-row:auto}
+ .transfer img{width:82px;height:82px}
+ .panel li{font-size:.945rem}
+ .devicePicker button{font-size:.86rem}
+}
+@media(max-width:390px){
+ .setupBar .secondary span{display:none}
+ .panel{padding:16px}
+ .devicePicker{gap:1px}
+ .devicePicker button{font-size:.8rem}
+ .intro h1{font-size:1.46rem}
+ .transfer{gap:11px}
+}
+@media(display-mode:standalone){header{padding-top:env(safe-area-inset-top)}}

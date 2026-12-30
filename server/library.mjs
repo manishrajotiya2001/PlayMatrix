@@ -34,6 +34,20 @@ async function uploadVideo(request,env){
   }catch(e){await env.BUCKET.delete(key);throw e}
   return json({video:{id,title,mime,bytes,published}},201);
 }
+function byteRange(range,bytes){
+  let start=0,end=bytes-1;
+  if(range){
+    const match=/^bytes=(\d*)-(\d*)$/i.exec(range);
+    if(!match||(!match[1]&&!match[2]))return null;
+    if(!match[1])start=Math.max(0,bytes-Number(match[2]));
+    else{
+      start=Number(match[1]);
+      if(match[2])end=Math.min(end,Number(match[2]));
+    }
+    if(start>end||!Number.isSafeInteger(start)||!Number.isSafeInteger(end))return null;
+  }
+  return {start,end};
+}
 async function streamVideo(request,env,id){
   const video=await findVideo(env.DB,id);
   if(!video)return json({error:'Video unavailable.'},404);
@@ -43,17 +57,10 @@ async function streamVideo(request,env,id){
     'content-disposition':'inline'};
   const head=request.method==='HEAD';
   const range=!head&&request.headers.get('range');
-  let start=0,end=bytes-1;
+  const part=byteRange(range,bytes);
+  if(!part)return new Response(null,{status:416,headers:{...headers,'content-range':'bytes */'+bytes}});
+  const {start,end}=part;
   if(range){
-    const match=/^bytes=(\d*)-(\d*)$/i.exec(range);
-    const invalid=()=>new Response(null,{status:416,headers:{...headers,'content-range':'bytes */'+bytes}});
-    if(!match||(!match[1]&&!match[2]))return invalid();
-    if(!match[1])start=Math.max(0,bytes-Number(match[2]));
-    else{
-      start=Number(match[1]);
-      if(match[2])end=Math.min(end,Number(match[2]));
-    }
-    if(start>end||!Number.isSafeInteger(start)||!Number.isSafeInteger(end))return invalid();
     headers['content-range']='bytes '+start+'-'+end+'/'+bytes;
   }
   const length=end-start+1;

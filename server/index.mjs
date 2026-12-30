@@ -23,7 +23,15 @@ const privateHeaders={
 function json(data,status=200){
   return Response.json(data,{status,headers:privateHeaders});
 }
+const appMeta=`<link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="PlayMatrix">
+  <script defer src="/launch.js"></script>`;
 function html(markup,head=false,status=200){
+  const theme=markup.includes('name="theme-color"')?'':'<meta name="theme-color" content="#0e1012">';
+  markup=markup.replace('</head>',theme+appMeta+'</head>');
   return new Response(head?null:markup,{status,headers:{...privateHeaders,'content-type':'text/html; charset=utf-8'}});
 }
 const loginPage=`<!doctype html>
@@ -37,6 +45,7 @@ const loginPage=`<!doctype html>
   <h1>Sign in to PlayMatrix</h1>
   <p id="signInSteps">On the ChatGPT sign-in screen, choose <strong>Continue with Google</strong> for Gmail or use your <strong>phone number</strong> if that option is available.</p>
   <a class="button primary" aria-describedby="signInSteps" target="_top" href="/signin-with-chatgpt?return_to=%2F">Sign in with Gmail or phone number</a>
+  <a href="/install" class="setupLink" data-setup>Install &amp; test</a>
   <details class="loginHelp">
     <summary>Phone sign-in asks for a different method?</summary>
     <p>Use the method you originally used for the account shown. If you signed up with Google, choose <strong>Continue with Google</strong> and select that Gmail account.</p>
@@ -172,6 +181,7 @@ export default {
     }
     const head=request.method==='HEAD';
     if(!head && request.method!=='GET')return new Response(null,{status:405,headers:{allow:'GET, HEAD'}});
+    if(path==='/install'||path==='/install/')return html(assets['/install.html'].body,head);
     const admin=['/admin','/admin/','/admin.html'].includes(path);
     const library=path==='/library'||path==='/library/';
     if(admin || library || ['/', '/index.html', '/accounts'].includes(path)){
@@ -193,6 +203,20 @@ export default {
     const file=Object.hasOwn(assets,path)?assets[path]:null;
     if(!file)return new Response('Not found',{status:404,headers:privateHeaders});
     const body=head?null:(file.binary?Uint8Array.from(atob(file.body),c=>c.charCodeAt(0)):file.body);
+    if(path==='/assets/playback-test.mp4'){
+      const size=body?.byteLength??atob(file.body).length;
+      const headers={'content-type':'video/mp4','accept-ranges':'bytes','cache-control':'public, max-age=3600','content-length':String(size)};
+      const range=!head&&request.headers.get('range');
+      if(range){
+        const part=byteRange(range,size);
+        if(!part)return new Response(null,{status:416,headers:{'content-range':'bytes */'+size}});
+        const {start,end}=part;
+        headers['content-range']='bytes '+start+'-'+end+'/'+size;
+        headers['content-length']=String(end-start+1);
+        return new Response(body.slice(start,end+1),{status:206,headers});
+      }
+      return new Response(body,{headers});
+    }
     return new Response(body,{headers:{
       'content-type':file.type,'x-content-type-options':'nosniff',
       'cache-control':file.binary?'private, max-age=86400':'private, no-cache'
