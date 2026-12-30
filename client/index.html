@@ -55,7 +55,7 @@
           <span class="accountAvatar" id="myInitials" aria-hidden="true"></span><span id="accountButtonText">Account</span><span class="shareFlag" id="shareFlag" hidden>Sharing on</span>
         </button>
 <!-- end member -->
-        <a id="guestSignIn" hidden class="guestLogin" href="/signin">Sign in</a>
+        <a id="guestSignIn" hidden class="guestLogin" target="_top" href="/signin">Sign in</a>
       </div>
     </div>
   </header>
@@ -154,14 +154,20 @@
     </div>
     <div class="identityBar">
       <span id="profileInitials" class="accountAvatar" aria-hidden="true"></span>
-      <div class="profileText"><strong id="profileName"></strong><span id="profileEmail"></span></div>
+      <div class="profileText">
+        <div class="identityName"><strong id="profileName"></strong><span class="accountRole" id="accountRole"></span></div>
+        <span id="profileEmail"></span>
+      </div>
       <a class="button secondary" href="/signout-with-chatgpt?return_to=%2F" target="_top">Sign out</a>
     </div>
     <p id="activityWarning" role="status" hidden>PlayMatrix couldn’t update your visit time. It will try again shortly.</p>
     <details id="sharingPanel">
-      <summary><span data-icon="ShieldCheck"></span>Activity &amp; history <span id="sharingStatus">Sharing off</span></summary>
-      <p class="sharingIntro">Your choices apply to this account in this browser. Search terms, device files and direct links stay out of the owner’s activity reports.</p>
-      <button type="button" id="toggleBoth" class="secondary">Turn both on</button>
+      <summary><span data-icon="ShieldCheck"></span>Activity &amp; history <span id="sharingStatus" role="status">Loading settings…</span></summary>
+      <p class="sharingIntro" id="sharingIntro">Choose what to share with the owner from this account. Searches, files and direct links stay private.</p>
+      <div class="sharingActions">
+        <button type="button" id="toggleBoth" class="secondary" aria-describedby="sharingIntro liveDetail historyDetail">Turn both on</button>
+        <span id="prefsSaved" hidden role="status"></span>
+      </div>
       <p id="prefsWarning" hidden role="status"></p>
     <section id="liveControls" hidden aria-label="Video activity sharing">
       <span data-icon="ShieldCheck"></span>

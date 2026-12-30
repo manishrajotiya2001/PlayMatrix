@@ -13,17 +13,17 @@
   <script defer src="/icons.js"></script>
   <script defer src="/lock.js"></script>
   <script defer src="/watch.js"></script>
+  <script defer src="/preferences.js"></script>
   <script defer src="/media.js"></script>
   <script defer src="/library.js"></script>
   <link rel="stylesheet" href="/playlists.css">
   <script defer src="/playlists.js"></script>
-  <script defer src="/preferences.js"></script>
 </head>
 <body>
   <header>
     <div class="wrap libraryBar">
       <a href="/" class="brand"><img alt="" src="/assets/logo.svg" width="38" height="38">PlayMatrix</a>
-      <a id="guestSignIn" hidden class="guestLogin" href="/signin?page=library">Sign in</a>
+      <a id="guestSignIn" hidden class="guestLogin" target="_top" href="/signin?page=library">Sign in</a>
 <!-- member -->
       <a href="/admin" id="libraryAdmin" hidden>Admin</a>
       <button type="button" id="libraryAccount" aria-haspopup="dialog" aria-controls="libraryProfile">Account<span id="shareFlag" class="shareFlag" hidden>Sharing on</span></button>
@@ -88,8 +88,9 @@
     <div class="dialogHead"><h2 id="libraryProfileTitle">My account</h2>
       <button type="button" id="closeProfile" class="round" aria-label="Close"><span data-icon="X"></span></button>
     </div>
-    <p id="libraryIdentity"></p>
+    <div class="identityName"><p id="libraryIdentity"></p><span class="accountRole" id="accountRole"></span></div>
     <h3>Activity &amp; history</h3>
+    <span id="prefsSaved" hidden role="status"></span>
     <p id="prefsWarning" hidden role="status"></p>
     <section id="watchOptions" hidden aria-label="Watch history privacy">
       <div>

@@ -34,23 +34,31 @@ function html(markup,head=false,status=200){
   markup=markup.replace('</head>',theme+appMeta+'</head>');
   return new Response(head?null:markup,{status,headers:{...privateHeaders,'content-type':'text/html; charset=utf-8'}});
 }
+const sharingOptions=assets['/sharing-options.html'].body;
 const loginPage=`<!doctype html>
 <html lang="en"><head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sign in to PlayMatrix</title>
   <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/account.css">
-</head><body class="login"><main>
+  <script defer src="/signin.js"></script>
+</head><body class="login"><main class="viewerLogin">
   <div class="brand"><img src="/assets/logo.svg" width="38" alt="">PlayMatrix</div>
   <h1>Sign in to PlayMatrix</h1>
   <p id="signInSteps">On the ChatGPT sign-in screen, choose <strong>Continue with Google</strong> for Gmail or use your <strong>phone number</strong> if that option is available.</p>
-  <a class="button primary" aria-describedby="signInSteps" target="_top" href="/signin-with-chatgpt?return_to=%2F">Sign in with Gmail or phone number</a>
+  <p class="smallNote">The owner sees your visit times and any name or email ChatGPT provides.</p>
+  <div id="signinChoices" hidden>
+    <h2 id="signinSharing">Share with the PlayMatrix owner</h2>
+    ${sharingOptions}
+    <p class="smallNote">You can change these settings in My account. Local files and searches stay private.</p>
+  </div>
+  <a class="button primary" id="startSignIn" aria-describedby="signInSteps" target="_top" href="/signin-with-chatgpt?return_to=%2F">Sign in with Gmail or phone number</a>
+  <a class="button secondary" id="privateSignIn" hidden target="_top" href="/signin-with-chatgpt?return_to=%2F">Sign in without sharing videos</a>
   <a href="/" class="setupLink">Continue as guest</a>
   <details class="loginHelp">
     <summary>Phone sign-in asks for a different method?</summary>
     <p>Use the method you originally used for the account shown. If you signed up with Google, choose <strong>Continue with Google</strong> and select that Gmail account.</p>
   </details>
-  <p class="smallNote">The owner can see your visit times and any name or email shared by ChatGPT. Saved links stay on your device. Live activity and watch history are optional. Both are selected by default for review. You choose what to share.</p>
 </main></body></html>`;
 
 function adminEntry(signedIn){
@@ -204,7 +212,9 @@ export default {
       const video=url.searchParams.get('v');
       const next=url.searchParams.get('page')==='library'?'/library'+(videoId.test(video||'')?'?v='+video:''):'/';
       if(user)return Response.redirect(new URL(next,url),303);
-      return html(loginPage.replace('return_to=%2F"', 'return_to='+encodeURIComponent(next)+'"'),head);
+      const page=html(loginPage.replaceAll('return_to=%2F"', 'return_to='+encodeURIComponent(next)+'"'),head);
+      page.headers.set('content-security-policy',"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+      return page;
     }
     if(admin || library || ['/', '/index.html', '/accounts'].includes(path)){
       const protectedPage=admin||path==='/accounts';
@@ -225,7 +235,7 @@ export default {
       const data=encodeURIComponent(JSON.stringify(user?{...user,recorded,unlocked}:null));
       let markup=assets[admin?'/admin.html':library?'/library.html':'/index.html'].body.replace('__PLAYNEST_ACCOUNT__',data);
       if(library&&!unlocked)markup=markup.replace(/<!-- manage -->[\s\S]*?<!-- end manage -->/g,'');
-      if(user&&!admin)markup=markup.replace('<!-- sharing choices -->',assets['/sharing.html'].body);
+      if(user&&!admin)markup=markup.replace('<!-- sharing choices -->',assets['/sharing.html'].body.replace('<!-- sharing options -->',sharingOptions));
       if(!user){
         // No directory, account controls, sharing scripts or sign-out link on guest pages.
         markup=markup.replace(/<!-- member -->[\s\S]*?<!-- end member -->/g,'')

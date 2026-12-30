@@ -4,7 +4,7 @@ const Discovery=require('../client/discover.js');
 // Keep release-date fixtures relative to the date of the sample catalog.
 const originalNow=Date.now;
 Date.now=()=>Date.parse('2026-12-23T00:00:00Z');
-const choicesTemplate=read('sharing.html');
+const choicesTemplate=read('sharing.html').replace('<!-- sharing options -->',read('sharing-options.html'));
 const html=read('index.html').replace('<!-- sharing choices -->',choicesTemplate);
 for(const id of ['defaultLive','defaultHistory'])assert(choicesTemplate.includes('id="'+id+'" checked'));
 const choices=html.split('<dialog id="accountPanel"')[1].split('</dialog>')[0];

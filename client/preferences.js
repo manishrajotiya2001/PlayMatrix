@@ -1,7 +1,7 @@
 'use strict';
 
-// The same proposed defaults apply to new and returning signed-in viewers.
-// Only confirmed choices drive reporting. Keep earlier choices until reviewed.
+// Use the sign-in choice before starting either reporter. Only the owner
+// can automatically enable their own reports on the first visit after upgrade.
 (function(){
   const byId=id=>document.getElementById(id);
   const account=JSON.parse(decodeURIComponent(document.querySelector('meta[name=playnest-account]').content));
@@ -19,7 +19,35 @@
     }catch{}
     return null;
   }
+  // A URL alone never supplies a preference. Match a short-lived, single-use
+  // choice made in this tab before the hosted sign-in redirect.
+  function signInChoice(){
+    if(typeof location==='undefined')return;
+    const query=new URLSearchParams(location.search);
+    const id=query.get('pm_choice');
+    const pending='playmatrix-signin-choice';
+    try{
+      if(id){
+        query.delete('pm_choice');
+        const clean=location.pathname+(query.size?'?'+query:'')+location.hash;
+        history.replaceState(history.state,'',clean);
+      }
+      const decision=JSON.parse(sessionStorage.getItem(pending));
+      if(!decision)return;
+      sessionStorage.removeItem(pending);
+      if(state?.changedAt>decision.created)return;
+      const age=Date.now()-decision.created;
+      // An interrupted return must never silently undo a request for privacy.
+      // Pause for review without granting new permissions from a stale URL.
+      if(!id||decision.id!==id||!Number.isFinite(decision.created)||age<0||age>10*60*1000||
+         typeof decision.live!=='boolean'||typeof decision.history!=='boolean')return {review:true};
+      return {live:decision.live,history:decision.history};
+    }catch{}
+  }
   let state=read();
+  const owner=account.owner===true;
+  byId('accountRole').textContent=owner?'Owner':'Viewer';
+  byId('accountRole').dataset.owner=String(owner);
   const active=()=>state||{uid:account.uid,live:false,history:false};
   function updateAction(){
     const live=liveOption.checked,history=historyOption.checked;
@@ -39,8 +67,13 @@
     if(!library){
       byId('sharingStatus').textContent=label;
       byId('sharingStatus').dataset.active=String(enabled);
-      byId('toggleBoth').textContent=live&&settings.history?'Turn both off':'Turn both on';
+      const both=live&&settings.history;
+      byId('toggleBoth').textContent=both?'Turn both off':'Turn both on';
+      byId('toggleBoth').className=both?'secondary':'primary';
     }
+    const saved=byId('prefsSaved');
+    saved.hidden=!state||!warn.hidden;
+    if(!saved.hidden)saved.textContent='Saved in this browser';
     const review=!state||(!state.reviewedDefaults&&(!state.live||!state.history));
     if(!review){
       if(choice.open)choice.close();
@@ -65,9 +98,12 @@
     document.dispatchEvent(new Event('playmatrix-preferences'));
   }
   function save(change){
-    state={...active(),...change,uid:account.uid,reviewedDefaults:true};
+    state={...active(),...change,uid:account.uid,reviewedDefaults:true,changedAt:Date.now()};
+    if(owner)state.ownerDefaultsApplied=true;
     try{
-      localStorage.setItem(key,JSON.stringify(state));
+      const serialized=JSON.stringify(state);
+      localStorage.setItem(key,serialized);
+      if(localStorage.getItem(key)!==serialized)throw Error('Storage unavailable');
       warn.hidden=true;
     }catch{
       try{localStorage.removeItem(key)}catch{}
@@ -98,7 +134,18 @@
   window.addEventListener('storage',event=>{
     if(event.key!==key&&event.key!==null)return;
     state=read();
+    warn.hidden=true;
     apply();
   });
-  apply();
+  const decision=signInChoice();
+  if(decision?.review){
+    state=null;
+    apply();
+    byId('choiceHeading').textContent='Confirm your sign-in settings';
+  }else if(decision)choose(decision.live,decision.history);
+  else if(owner&&!state?.ownerDefaultsApplied&&!state?.changedAt){
+    // Apply once even when the old setup window stored "off" on dismissal.
+    // An owner turning either option off from now on keeps that choice.
+    choose(defaults.live,defaults.history);
+  }else apply();
 })();

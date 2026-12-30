@@ -52,7 +52,13 @@ for(const [path,returnTo] of [['/signin','%2F'],['/signin?page=library','%2Flibr
   assert.match(markup,/id="signInSteps">On the ChatGPT sign-in screen, choose <strong>Continue with Google/);
   assert.match(markup,/aria-describedby="signInSteps"/);
   assert.match(markup,/phone number<\/strong> if that option is available/);
-  assert.doesNotMatch(markup,/Sign in with ChatGPT|<input|<form/);
+  assert.doesNotMatch(markup,/Sign in with ChatGPT|<form/);
+  const inputs=markup.match(/<input\b[^>]*>/g);
+  assert.equal(inputs.length,2);
+  for(const input of inputs)assert.match(input,/type="checkbox" id="default(Live|History)" checked/);
+  assert.match(markup,/id="privateSignIn".*Sign in without sharing videos/);
+  assert.match(markup,/src="\/signin.js"/);
+  assert.match((await read(path)).headers.get('content-security-policy'),/frame-ancestors 'none'/);
 }
 console.log('Verified Gmail and phone wording, availability notice and hosted sign-in return paths.');
 assert.match(login,/<title>Sign in to PlayMatrix<\/title>/);
