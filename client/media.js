@@ -49,18 +49,37 @@ const Media = (() => {
     if(item.start) url.searchParams.set('start',String(item.start));
     return url.href;
   }
-  function batch(text) {
-    const links=String(text).trim().split(/[\s,]+/).filter(Boolean);
+  // Never send arbitrary links to an embed. Only use the video element for
+  // direct HTTPS sources. Keep private query strings out of visible titles.
+  const videos=/\.(?:mp4|m4v|mov|webm|mkv|ogv|ogg|avi|3gp|3g2|mpg|mpeg|ts|m2ts|mts|m3u8|flv|wmv|m4s|vob|asf|divx|f4v|mxf|mjpg|mjpeg|hevc|qt)$/i;
+  function direct(text,explicit=false){
+    if(typeof text!=='string'||!/^https:\/\//i.test(text)||/[\s\\]/.test(text))return null;
+    let url;
+    try{url=new URL(text)}catch{return null}
+    const host=url.hostname;
+    if(!host||url.username||url.password||/(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be|instagram\.com|instagr\.am)$/i.test(host))return null;
+    let name=url.pathname.split('/').pop();
+    try{name=decodeURIComponent(name)}catch{}
+    const type=url.searchParams.get('mime')||url.searchParams.get('type')||'';
+    const hls=/\.m3u8$/i.test(name)||/^(?:application\/(?:x-mpegurl|vnd\.apple\.mpegurl)|hls)$/i.test(type);
+    if(!explicit&&!videos.test(name)&&!hls&&!/^video\//i.test(type))return null;
+    return {native:true,kind:'video',platform:hls?'HLS stream':'Direct video',hls,
+      key:'stream:'+url.href,url:url.href,title:videos.test(name)?name:host};
+  }
+  function batch(text,explicit=false) {
+    // Commas inside signed video URLs must be preserved.
+    const links=String(text).trim().split(/\s+|,(?=(?:https?:\/\/|(?:www\.)?(?:youtu|insta)))/i).filter(Boolean);
     const items=[],invalid=[],seen=new Set();
     let repeats=0;
-    for(const link of links) {
-      const item=parse(link);
+    for(const raw of links) {
+      const link=raw.endsWith(',')&&parse(raw.slice(0,-1))?raw.slice(0,-1):raw;
+      const item=parse(link)||direct(link,explicit);
       if(!item) invalid.push(link);
       else if(seen.has(item.key)) repeats++;
       else {items.push(item);seen.add(item.key)}
     }
     return {items,invalid,repeats};
   }
-  return {parse,embed,batch};
+  return {parse,embed,batch,direct,isVideoFile:file=>Boolean(file&&file.size>0&&!/\.m3u8$/i.test(file.name)&&(/^video\//i.test(file.type)||videos.test(file.name)))};
 })();
 if(typeof module!=='undefined') module.exports=Media;

@@ -39,7 +39,7 @@ const context=vm.createContext({
   setTimeout(){},clearTimeout(){},fetch:async()=>({ok:false}),AbortSignal
 });
 const run=s=>vm.runInContext(s,context);
-run(read('icons.js'));run(read('media.js'));run(read('mirrors.js'));run(read('app.js'));
+run(read('icons.js'));run(read('media.js'));run(read('mirrors.js'));run(read('player.js'));run(read('app.js'));
 const count=()=>run('queue.length');
 const add=link=>{get('url').value=link;get('add').onsubmit({preventDefault(){}})};
 assert.equal(count(),5);
@@ -226,7 +226,7 @@ function testSignedIn(){
   signedIn.document={...context.document,querySelector:sel=>sel==='meta[name=playnest-account]'?
     {content:encodeURIComponent(JSON.stringify({uid:'local-identity',email:'local@example.org'}))}:base.querySelector(sel)};
   signedIn.localStorage={getItem:()=>null,setItem(){}};
-  for(const file of ['icons.js','media.js','mirrors.js','app.js'])vm.runInContext(read(file),signedIn);
+  for(const file of ['icons.js','media.js','mirrors.js','player.js','app.js'])vm.runInContext(read(file),signedIn);
   const make=i=>vm.runInContext('mediaFrame(starter['+i+'])',signedIn);
   const embedded=make(0);
   const embedLink=new URL(embedded.src);

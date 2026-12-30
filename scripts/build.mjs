@@ -24,6 +24,17 @@ async function collect(dir){
   }
 }
 await collect('');
+// Browser decoders are served from our own origin and loaded only when needed.
+for(const [name,location] of [
+  ['hls','hls.js/dist/hls.min.mjs'],
+  ['mediabunny','mediabunny/dist/bundles/mediabunny.min.mjs']
+]){
+  files['/vendor/'+name+'.js']={type:formats['.js'],binary:false,body:await readFile('node_modules/'+location,'utf8')};
+  files['/vendor/'+name+'-LICENSE.txt']={type:formats['.txt'],binary:false,body:await readFile('node_modules/'+location.split('/')[0]+'/LICENSE','utf8')};
+}
+files['/vendor/sources.txt']={type:formats['.txt'],binary:false,body:
+  'Unmodified browser distributions and corresponding sources\nhls.js 1.7.5 https://github.com/video-dev/hls.js/tree/v1.7.5\nMediabunny 1.66.8 https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz\n'};
+
 if(!files['/index.html'].body.includes('__PLAYNEST_ACCOUNT__'))throw new Error('Missing identity placeholder');
 const main=(await readFile('server/index.mjs','utf8'))+'\n'+(await readFile('server/library.mjs','utf8'));
 await mkdir('dist/server',{recursive:true});

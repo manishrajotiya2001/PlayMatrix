@@ -5,7 +5,7 @@ const icon = (name) => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke
 const safe = val => String(val).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 const ytLogo='<svg aria-hidden="true" class="yt-logo" viewBox="0 0 32 23"><path fill="#ff1931" d="M31 4.1C30.6 2.5 29.4 1.3 27.8.9 25.1.2 16 .2 16 .2S6.9.2 4.2.9C2.6 1.3 1.4 2.5 1 4.1.3 6.9.3 11.5.3 11.5s0 4.6.7 7.4c.4 1.6 1.6 2.8 3.2 3.2 2.7.7 11.8.7 11.8.7s9.1 0 11.8-.7c1.6-.4 2.8-1.6 3.2-3.2.7-2.8.7-7.4.7-7.4s0-4.6-.7-7.4Z"/><path fill="white" d="M13 6.8v9.4l8-4.7Z"/></svg>';
 const igLogo='<svg aria-hidden="true" class="ig-logo" viewBox="0 0 24 24"><rect x="0" y="0" width="24" height="24" rx="6.5" fill="#cf2566"/><foreignObject width="24" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="background:radial-gradient(circle at 26% 104%,#ffd25e 0%,#ff5e38 32%,#e02982 58%,#a32ecc 76%,#515bd4);height:100%;border-radius:27%"></div></foreignObject><g stroke="white" stroke-width="2" fill="none"><rect x="4" y="4" width="16" height="16" rx="4.6"/><circle cx="12" cy="12" r="3.8"/></g><circle fill="white" cx="17.1" cy="6.95" r="1.1"/></svg>';
-const logo = item => item.platform==='YouTube'?ytLogo:igLogo;
+const logo = item => item.native?icon(item.file?'MonitorPlay':'Link2'):item.platform==='YouTube'?ytLogo:igLogo;
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
 
 const starter = [
@@ -56,7 +56,8 @@ let noticeTimeout,dragKey;
 let multi=Boolean(data?.multi && queue.length>1);
 let demo=data?.demo ?? !Array.isArray(data?.queue);
 function save() {
-  try {localStorage.setItem(storageKey,JSON.stringify({queue,saved,history:historyList,key:current?.key,theme,multi,demo}))}
+  const persistent=queue.filter(v=>!v.native);
+  try {localStorage.setItem(storageKey,JSON.stringify({queue:persistent,saved,history:historyList,key:current?.native?null:current?.key,theme,multi:multi&&persistent.length>1,demo}))}
   catch {$('storageWarning').hidden=false}
 }
 function notice(message) {
@@ -78,6 +79,7 @@ const title = item => item.title || ({video:'YouTube video',shorts:'YouTube Shor
 const source = item => '<span class="source">'+logo(item)+item.platform+'</span>';
 const more = item => '<button type="button" class="more round" aria-expanded="false" aria-label="Options for '+safe(title(item))+'">'+icon('EllipsisVertical')+'</button>';
 function thumb(item) {
+  if(item.native)return '<span class="thumb fileThumb">'+logo(item)+'</span>';
   const yt=item.platform==='YouTube';
   const src=item.cover?'assets/'+(item.cover==='alps'?'alps-small':item.cover)+'.webp':yt?'https://i.ytimg.com/vi/'+item.id+'/mqdefault.jpg':'';
   return '<span class="thumb '+(yt?'yt':'ig')+'"><span class="platformLogo">'+logo(item)+'</span>'+
@@ -87,6 +89,7 @@ document.addEventListener('error',event=>{
   if(event.target.matches?.('.thumb img'))event.target.remove();
 },true);
 function recordOpen(item) {
+  if(item.native)return;
   historyList=[{...item,opened:Date.now()},...historyList.filter(v=>v.key!==item.key)].slice(0,100);
   save();
 }
@@ -95,6 +98,7 @@ function renderNow() {
   const box=$('now');
   box.hidden=!item;
   if(!item) {box.replaceChildren();return}
+  if(item.native){NativeMedia.render(box,item);return}
   const marked=isSaved(item);
   box.innerHTML='<div class="meta"><div class="info"><h1>'+safe(item.heading||title(item))+'</h1>'+
     '<div class="creator">'+(item.creator?'<span>'+safe(item.creator)+'</span><i></i>':'')+
@@ -109,6 +113,7 @@ function renderNow() {
 const frameMedia=new WeakMap();
 let frameId=0;
 function mediaFrame(item){
+  if(item.native)return NativeMedia.frame(item);
   const frame=document.createElement('iframe');
   frame.title=item.platform+' player — '+title(item);
   frame.className='playerFrame';
@@ -145,7 +150,7 @@ function syncWall(){
   const index=queue.indexOf(current);
   const start=Math.floor(Math.max(index,0)/4)*4;
   const group=queue.slice(start,start+4);
-  const signature=group.map(v=>v.url).join('|');
+  const signature=JSON.stringify(group.map(v=>v.url));
   if(!wallSignature){
     wall.replaceChildren();
     const controls=document.createElement('div');controls.className='wallTools';
@@ -178,12 +183,14 @@ function syncWall(){
       pane.style.order=index;
       const top=document.createElement('div');top.className='paneTop';
       top.innerHTML=logo(item)+'<button class="paneName" title="Switch to single view"></button>'+
-        '<a class="round" href="'+item.url+'" target="_blank" rel="noopener" aria-label="Open on '+item.platform+'" title="Open on '+item.platform+'">'+icon('ExternalLink')+'</a>'+
-        '<button class="round" title="Share" aria-label="Share video">'+icon('Share2')+'</button>'+
+        (item.native?'':'<a class="round" href="'+safe(item.url)+'" target="_blank" rel="noopener" aria-label="Open on '+item.platform+'" title="Open on '+item.platform+'">'+icon('ExternalLink')+'</a>'+
+        '<button class="round" title="Share" aria-label="Share video">'+icon('Share2')+'</button>')+
         '<button class="round" title="Close tab" aria-label="Close tab">'+icon('X')+'</button>';
       top.querySelector('.paneName').onclick=()=>{multi=false;select(item,false)};
-      top.querySelector('a').onclick=()=>recordOpen(item);
-      top.querySelector('button[title="Share"]').onclick=()=>share(item);
+      if(!item.native){
+        top.querySelector('a').onclick=()=>recordOpen(item);
+        top.querySelector('button[title="Share"]').onclick=()=>share(item);
+      }
       top.querySelector('button[title="Close tab"]').onclick=()=>removeItem(item);
       const display=document.createElement('div');
       display.className='screen '+(item.kind==='video'?'wideScreen':'tallScreen');
@@ -191,7 +198,7 @@ function syncWall(){
       pane.append(top,display);
       area.append(pane);
     });
-    historyList=[...group.map(v=>({...v,opened:Date.now()})),...historyList.filter(v=>!group.some(u=>u.key===v.key))].slice(0,100);
+    historyList=[...group.filter(v=>!v.native).map(v=>({...v,opened:Date.now()})),...historyList.filter(v=>!group.some(u=>u.key===v.key))].slice(0,100);
     save();
   }
   const pager=wall.querySelector('.pager');
@@ -221,7 +228,7 @@ function showPoster(){
   const box=$('stage');
   box.className='stage';
   if(!current){
-    box.innerHTML='<div class="empty">'+icon('MonitorPlay')+'<h2>Ready when you are</h2><p>Paste a YouTube or Instagram link above to load your first video.</p><button class="secondary" id="startAdding">Add a link</button></div>';
+    box.innerHTML='<div class="empty">'+icon('MonitorPlay')+'<h2>Ready when you are</h2><p>Open a video file, drop it here or paste a video link above.</p><button class="secondary" id="startAdding">Add a link</button></div>';
     $('startAdding').onclick=()=>$('url').focus();
     return;
   }
@@ -259,6 +266,7 @@ function select(item, reveal=true) {
   else if(different || !isLoaded) loadPlayer();
   else recordOpen(current);
   save();renderNow();renderQueue(true);
+  if(reveal&&current?.native&&!multi)NativeMedia.start();
   if(multi && reveal && page==='player'){
     const pane=$('wall').querySelector('.focused');
     if(pane)pane.scrollIntoView({block:'nearest'});
@@ -296,7 +304,7 @@ function renderQueue(reveal=false) {
     row.querySelectorAll('img').forEach(img=>img.draggable=false);
     row.querySelector('.pick').onclick=()=>select(item);
     row.querySelector('.more').onclick=e=>itemMenu(e.currentTarget,item,'player');
-    row.ondragstart=e=>{dragKey=item.key;e.dataTransfer.setData('text/plain',item.url);e.dataTransfer.effectAllowed='move';row.classList.add('dragging')};
+    row.ondragstart=e=>{dragKey=item.key;e.dataTransfer.setData('text/plain',item.native?'PlayMatrix tab':item.url);e.dataTransfer.effectAllowed='move';row.classList.add('dragging')};
     row.ondragover=e=>{if(dragKey){e.preventDefault();row.classList.add('over')}};
     row.ondragleave=e=>{if(!row.contains(e.relatedTarget))row.classList.remove('over')};
     row.ondrop=e=>{e.preventDefault();move(queue.findIndex(x=>x.key===dragKey),i);dragKey=null;row.classList.remove('over')};
@@ -406,8 +414,8 @@ function itemMenu(anchor,item,group) {
   const active=group==='player';
   showMenu(anchor,[
     ['Copy','Mirror tabs',()=>PlayerMirrors.configure(item)],
-    ['Bookmark',isSaved(item)?'Unsave video':'Save video',()=>toggleSave(item)],
-    ['Share2','Share link',()=>share(item)],
+    !item.native&&['Bookmark',isSaved(item)?'Unsave video':'Save video',()=>toggleSave(item)],
+    !item.native&&['Share2','Share link',()=>share(item)],
     ['Pencil','Rename',()=>rename(item)],
     !active && i<0 && ['ListPlus','Open in new tab',()=>{queue.push({...item});if(!current)current=queue[0];save();renderQueue();renderNow();notice('Tab added')}],
     active && i>0 && ['ChevronUp','Move up',()=>move(i,i-1)],
@@ -434,7 +442,8 @@ function restoreSamples(){
 function removeItem(item){
   const i=queue.findIndex(v=>v.key===item.key);
   if(i===-1)return;
-  queue.splice(i,1);
+  const [removed]=queue.splice(i,1);
+  if(removed.native)NativeMedia.release(removed);
   if(multi && queue.length<2){multi=false;if(item.key!==current?.key) loadPlayer(false)}
   if(item.key===current?.key){
     current=queue[i]||queue[i-1]||null;
@@ -463,7 +472,7 @@ function confirmClear(group){
   showDialog(label+'?','<p>'+(q?'This closes every video tab. Saved videos and history stay in this browser.':'This removes your recently opened videos from this browser. Your saved videos and tabs will stay here.')+'</p><div class="dialogActions"><button class="secondary" id="cancel">Cancel</button><button class="dangerConfirm" id="confirm">'+label+'</button></div>');
   $('cancel').onclick=()=>modal.close();
   $('confirm').onclick=()=>{
-    if(q){queue=[];demo=false;multi=false;current=null;showPoster();renderNow();renderQueue()}
+    if(q){queue.filter(v=>v.native).forEach(NativeMedia.release);queue=[];demo=false;multi=false;current=null;showPoster();renderNow();renderQueue()}
     else {historyList=[];renderCollection()}
     modal.close();save();notice(q?'All tabs closed':'History cleared');
   };
@@ -504,14 +513,17 @@ function share(item){
 }
 $('help').onclick=()=>showDialog('How views work',
   '<p>Open one link per tab or paste several links at once for Grid view. Each platform decides which plays count toward its public totals.</p>'+
+  '<h3>Files and direct links</h3><p>Choose Open files or drop videos here. Use Play next for a playlist or Grid view to see several players. Add SRT or VTT subtitles in single view. Use a direct HTTPS video URL or HLS (.m3u8) link for streams. File and link support depends on your browser and the source.</p>'+
+  '<p>Device files and direct links stay out of Saved and History. Closing the page removes these tabs. Direct streams connect to their original host.</p>'+
   '<h3>Mirror tabs</h3><p>Mirror tabs shows several copies of one playback. The copies share a single source and do not generate additional plays or views.</p>'+
   '<h3>'+ytLogo+'YouTube</h3><p>Press Play inside the YouTube player. YouTube may discard plays of the same video across multiple tabs. <a class="helpLink" target="_blank" rel="noopener" href="https://support.google.com/youtube/answer/2991785">Learn more</a></p>'+
   '<h3>'+igLogo+'Instagram</h3><p>Reel views can include plays and replays. If the embed is unavailable, choose Open on Instagram to watch in the app or on the website.</p>'+
-  '<p class="foot">Use Share to send the original link to other viewers. PlayMatrix saves your open tabs, bookmarks and recently opened links in this browser. History records openings, even if you don’t press Play.</p>');
+  '<p class="foot">Use Share to send the original link to other viewers. PlayMatrix saves your YouTube and Instagram tabs, bookmarks and recently opened links in this browser. History records openings, even if you don’t press Play.</p>');
 
 // Adding a URL never plays a video automatically.
 const input=$('url');
 function showError(message){
+  $('tryStream').hidden=true;
   $('inputError').textContent=message;
   $('inputError').hidden=!message;
   input.setAttribute('aria-invalid',String(!!message));
@@ -520,14 +532,14 @@ function showError(message){
 }
 function inputChanged(){
   fitInput();
-  const item=Media.parse(input.value);
+  const item=Media.parse(input.value)||Media.direct(input.value.trim());
   $('detected').innerHTML=item?logo(item):icon('Link2');
   $('paste').hidden=!!input.value;
   $('reset').hidden=!input.value;
   showError('');
 }
 function fitPlaceholder(){
-  input.placeholder=innerWidth<=510?'Paste links':innerWidth<=900?'Paste video links':innerWidth<=1100?'YouTube or Instagram links':'Paste YouTube Shorts or Instagram Reels links';
+  input.placeholder=innerWidth<=510?'Paste video links':innerWidth<=900?'Paste a video URL':'Paste a video, YouTube or Instagram link';
 }
 $('paste').setAttribute('aria-label','Paste links from clipboard');
 $('paste').onclick=async()=>{
@@ -557,17 +569,26 @@ async function fetchTitle(item) {
     updateItem(item.key,{title:String(meta.title).slice(0,160),creator:String(meta.author_name||'').slice(0,100)});
   }catch{}
 }
-function openLinks(mirror=false){
-  const {items,invalid,repeats}=Media.batch(input.value);
+function openLinks(mirror=false,explicit=false){
+  const {items,invalid,repeats}=Media.batch(input.value,explicit);
   if(mirror && items.length>1)return showError('Paste one video link to mirror it. Use Open tabs to watch different videos.');
   if(invalid.length || !items.length){
     if(invalid.some(value=>/(?:instagram\.com|instagr\.am)\/share\//i.test(value))){
       return showError('Open the Instagram share link in a browser, then paste the full Reel or post address from the address bar.');
     }
-    if(!input.value.trim())return showError('Paste one or more YouTube or Instagram links first.');
-    if(invalid.length+items.length>1)return showError('Check link '+(input.value.trim().split(/[\s,]+/).indexOf(invalid[0])+1)+'. Use one direct YouTube or Instagram video link per line.');
-    return showError('Use a YouTube video, Short, or live link, or a direct Instagram Reel or post link.');
+    if(!input.value.trim())return showError('Paste a video link or choose Open files.');
+    if(!items.length&&invalid.length===1&&Media.direct(input.value.trim(),true)){
+      showError('This link has no recognized video extension. If it serves video directly, you can still try it.');
+      $('tryStream').hidden=false;
+      $('tryStream').onclick=()=>openLinks(mirror,true);
+      return;
+    }
+    if(invalid.length+items.length>1)return showError('Check each link. Use one HTTPS video, YouTube or Instagram link per line.');
+    return showError('Use an HTTPS video or HLS stream, a YouTube video or an Instagram Reel or post.');
   }
+  openBatch(items,repeats,mirror,false);
+}
+function openBatch(items,repeats,mirror,fromPicker){
   if(demo){
     // Starting a personal session replaces the sample tabs. They can be restored from the menu.
     demo=false;queue=[];current=null;isLoaded=false;
@@ -577,6 +598,7 @@ function openLinks(mirror=false){
   for(const parsed of items){
     let item=queue.find(v=>v.key===parsed.key);
     if(item){
+      if(parsed.native){opened.push(item);continue}
       if(current===item && (parsed.start!==item.start || parsed.kind!==item.kind))isLoaded=false;
       Object.assign(item,parsed);
     }else{
@@ -587,12 +609,18 @@ function openLinks(mirror=false){
     opened.push(item);
   }
   if(items.length>1 || added)queue=[...opened,...queue.filter(v=>!opened.includes(v))];
-  if(items.length>1 || (added && queue.length===2))multi=true;
+  if(fromPicker||(items.length===1&&items[0].native))multi=false;
+  else if(items.length>1 || (added && queue.length===2))multi=true;
   const copies=items.length===1 && (mirror || repeats>0);
   if(copies)multi=false;
   input.value='';inputChanged();select(opened[0],false);
   opened.forEach(fetchTitle);
   if(copies){PlayerMirrors.configure(opened[0],repeats?Math.min(5,repeats+1):5);return}
+  if(!multi&&current?.native){
+    NativeMedia.start();
+    if(opened.length>1)notice(opened.length+' videos opened. Use Grid view to see them together.');
+    return;
+  }
   const duplicate=items.length-added+repeats;
   const detail=duplicate?' · '+duplicate+' duplicate '+(duplicate===1?'link':'links')+' skipped':'';
   if(items.length===1 && !added)notice('This video is already open. Selected its tab.');
@@ -612,4 +640,5 @@ window.addEventListener('hashchange',navigate);
 document.querySelectorAll('header a[href^="#"]').forEach(a=>a.onclick=event=>{
   if(location.hash===a.hash){event.preventDefault();window.scrollTo(0,0)}
 });
+NativeMedia.init();
 fitPlaceholder();applyTheme();renderQueue(true);renderNow();navigate();

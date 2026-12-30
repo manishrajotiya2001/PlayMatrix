@@ -1,0 +1,65 @@
+/* File controls share the existing single, grid and mirrored layouts. */
+#add{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:stretch;gap:12px}
+#add .primary,#add #mirrorStart{min-height:52px;height:auto;align-self:stretch;padding-inline:18px;white-space:nowrap;font-size:.98rem}
+#add #openFiles{background:var(--accent-bg);border:1px solid var(--active);color:var(--accent)}
+#add #openFiles:hover{border-color:var(--accent)}
+#add .linkField{min-width:0;padding-left:15px;gap:10px}
+#inputError,#tryStream{grid-column:1/-1}
+#tryStream{color:var(--accent);justify-self:start;min-height:32px}
+#dropVideos{position:fixed;inset:0;z-index:90;background:#071c17e8;color:#dffff2;display:grid;place-items:center;pointer-events:none;backdrop-filter:blur(5px)}
+#dropVideos div{display:grid;justify-items:center;gap:12px;padding:clamp(18px,6vw,70px);border-radius:22px;border:2px dashed #7ae5b8;font-size:clamp(1rem,3vw,1.6rem);font-weight:700}
+#dropVideos .icon{width:56px;height:56px;color:#7ae5b8}
+.fileThumb{background:linear-gradient(145deg,#26493f,#12231f);color:#89edc6;border:1px solid #32564c}
+.fileThumb .icon{width:35%;height:auto}
+.source .icon{width:16px;height:16px;color:var(--accent)}
+.nativeFrame,.deviceVideo{position:absolute;inset:0;width:100%;height:100%;background:#060708;display:block;object-fit:contain}
+.deviceVideo:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.fileError{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:18px;overflow:auto;background:#0c1115;color:#e5edeb;font-size:.97rem;gap:14px}
+.fileError p{max-width:420px;margin:0}
+.fileError .secondary{white-space:normal;flex:none}
+.nativeTitle h1{font-size:clamp(1.16rem,1.55vw,1.55rem);overflow-wrap:anywhere}
+.nativeTitle p{font-size:.9rem;color:var(--sub);margin-top:4px}
+.nativeTools{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;margin-top:16px}
+.nativeTools label{display:inline-flex;gap:8px;align-items:center;color:var(--sub);font-size:.93rem;cursor:pointer}
+.nativeTools select{font:inherit;background:var(--raised);color:var(--text);border-radius:10px;min-height:38px;border:1px solid var(--edge);padding-inline:10px;cursor:pointer}
+.nativeTools select:focus-visible{outline:2px solid var(--accent)}
+.nativeTools input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px;margin:0}
+#sharingPanel{margin-top:24px;border-top:1px solid var(--line);padding-top:14px}
+#sharingPanel summary{display:flex;align-items:center;gap:9px;min-height:40px;list-style:none;font-size:.97rem;font-weight:700;color:var(--text);cursor:pointer}
+#sharingPanel summary::-webkit-details-marker{display:none}
+#sharingPanel summary::after{content:'';display:block;width:8px;height:8px;border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);transform:rotate(45deg);margin:0 9px 4px auto}
+#sharingPanel[open] summary::after{transform:rotate(225deg);margin-bottom:-2px}
+#sharingPanel summary .icon{color:var(--accent)}
+#sharingStatus{color:var(--sub);font-weight:400;font-size:.85rem}
+#sharingStatus[data-active=true]{color:var(--accent)}
+.sharingIntro{font-size:.9rem;color:var(--sub);margin-bottom:14px}
+@media(max-width:1070px){
+ #add{gap:9px}
+ #add .primary,#add #mirrorStart{padding-inline:12px;font-size:.92rem}
+ #add .wide{display:none}
+ #add .linkField{padding-left:12px}
+}
+@media(max-width:840px){
+ #add{grid-template-columns:1fr 1fr 1fr}
+ #add .linkField{grid-row:1;grid-column:1/-1}
+ #add .primary,#add #mirrorStart{font-size:.92rem;min-height:44px;height:44px;gap:7px;padding:0 9px;width:auto}
+ #add .wide{display:inline}
+ #add #mirrorStart{color:var(--text);background:var(--raised);border-color:var(--edge)}
+ #add .primary .icon,#add #mirrorStart .icon{width:18px;height:18px}
+}
+@media(max-width:525px){
+ #add{grid-template-columns:1fr .84fr 1fr;gap:8px}
+ #add .primary,#add #mirrorStart{font-size:.875rem;padding-inline:5px;gap:5px}
+ #add .wide{display:none}
+ #sharingPanel summary{font-size:.89rem;gap:6px}
+ #sharingStatus{font-size:.79rem}
+ .nativeTools{gap:10px 12px}
+ .nativeTools label,.nativeTools .secondary{font-size:.88rem}
+ .nativeTools .secondary,.nativeTools select{padding-inline:8px}
+ #fileInfo{font-size:.85rem}
+}
+@media(max-width:385px){
+ #add .primary .icon,#add #mirrorStart .icon{display:none}
+ #add .primary,#add #mirrorStart{font-size:.83rem}
+ #sharingPanel summary [data-icon]{display:none}
+}

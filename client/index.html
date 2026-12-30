@@ -7,7 +7,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="playnest-account" content="__PLAYNEST_ACCOUNT__">
   <title>PlayMatrix — Video player</title>
-  <meta name="description" content="Open YouTube Shorts and Instagram Reels in tabs or a multi-video grid. Save favorites and share the original links.">
+  <meta name="description" content="Play videos from your device, direct links, YouTube or Instagram. Organize a playlist or watch in a grid.">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="preload" as="font" type="font/woff" href="assets/DMSans_700Bold.woff" crossorigin>
   <link rel="preload" as="font" type="font/woff" href="assets/DMSans_400Regular.woff" crossorigin>
@@ -15,7 +15,9 @@
   <link rel="stylesheet" href="account.css">
   <script defer src="icons.js"></script>
   <script defer src="media.js"></script>
+  <link rel="stylesheet" href="player.css">
   <script defer src="mirrors.js"></script>
+  <script defer src="player.js"></script>
   <script defer src="app.js"></script>
   <script defer src="account.js"></script>
   <script defer src="watch.js"></script>
@@ -43,38 +45,28 @@
   </header>
   <main class="wrap">
     <div class="modeRow">
-      <div class="playerModes"><a href="#player" aria-current="page">Video links</a><a href="/library"><span data-icon="MonitorPlay"></span>Ad-free library</a></div>
-      <p>YouTube and Instagram control ads in their players.</p>
+      <div class="playerModes"><a href="#player" aria-current="page">Video player</a><a href="/library"><span data-icon="MonitorPlay"></span>Ad-free library</a></div>
+      <p>Open files or drop them here. Device files stay on this device.</p>
       <a class="setupLink" href="/install" data-setup>Install &amp; test</a>
     </div>
-    <section id="liveControls" hidden aria-label="Video activity sharing">
-      <span data-icon="ShieldCheck"></span>
-      <div class="liveCopy">
-        <strong id="liveHeading">Live video activity is off</strong>
-        <p id="liveDetail">If you share, only the owner can see your current video links and playback status while this tab is visible.</p>
-        <p id="activityNotice" hidden>The owner can see your visit times and any name or email shared by ChatGPT. Saved links and local history stay in this browser.</p>
-        <p id="liveError" role="status" hidden></p>
-      </div>
-      <button type="button" id="shareActivity" class="secondary" aria-describedby="liveDetail">Share activity</button>
-    </section>
-    <section id="watchOptions" hidden aria-label="Watch history privacy">
-      <div>
-        <label><input type="checkbox" id="sharePlays" autocomplete="off" aria-describedby="historyDetail">Share watch history with the owner</label>
-        <p id="historyDetail">Optional for this page. Only the owner can see your last play of each YouTube video for 7 days, up to 100 videos. Instagram playback is unconfirmed and excluded.</p>
-        <p id="historyMessage" role="status" hidden></p>
-      </div>
-      <button type="button" id="clearShared">Clear shared history</button>
-    </section>
+    <input type="file" id="filePicker" multiple accept="video/*,.mkv,.mp4,.mov,.webm,.m4v,.ogv,.avi,.ts,.mts,.m2ts,.3gp,.mpg,.mpeg,.wmv,.flv,.vob,.3g2,.mxf" hidden>
+    <input type="file" id="captionPicker" accept=".vtt,.srt,text/vtt,application/x-subrip" hidden>
+    <div id="dropVideos" hidden><div><span data-icon="MonitorPlay"></span>Drop videos to open</div></div>
     <form id="add" autocomplete="off" novalidate>
+      <button id="openFiles" class="primary" type="button" title="Open videos from this device">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v1M3 19l3-8h16l-3 8a2 2 0 0 1-2 1H5a2 2 0 0 1-2-1Z"/></svg>
+        Open files
+      </button>
       <div class="linkField">
         <span id="detected" data-icon="Link2"></span>
-        <textarea id="url" rows="1" name="video" inputmode="url" aria-label="YouTube or Instagram links, one per line" aria-describedby="inputError" maxlength="48000" placeholder="Paste YouTube Shorts or Instagram Reels links" spellcheck="false" autocapitalize="off"></textarea>
+        <textarea id="url" rows="1" name="video" inputmode="url" aria-label="Direct video, YouTube or Instagram links, one per line" aria-describedby="inputError" maxlength="48000" placeholder="Paste video, YouTube or Instagram links" spellcheck="false" autocapitalize="off"></textarea>
         <button type="button" id="paste" class="small"><span data-icon="Clipboard"></span>Paste</button>
         <button type="button" id="reset" class="round" aria-label="Clear link" hidden><span data-icon="X"></span></button>
       </div>
-      <button class="primary" type="submit" aria-label="Open tabs"><span data-icon="Plus"></span><span>Open<span class="wide"> tabs</span></span></button>
+      <button class="primary" type="submit" aria-label="Open video links"><span data-icon="Plus"></span><span>Open<span class="wide"> links</span></span></button>
       <button class="secondary" type="button" id="mirrorStart" title="Show the same video in several tabs" aria-label="Mirror tabs"><span data-icon="Copy"></span><span>Mirror tabs</span></button>
       <p id="inputError" role="alert" hidden></p>
+      <button type="button" id="tryStream" hidden>Try as a direct video</button>
     </form>
     <section id="player" aria-label="Video player">
       <article id="viewing">
@@ -115,6 +107,28 @@
         <div id="queueList" role="group" aria-label="Open video tabs"></div>
       </aside>
     </section>
+    <details id="sharingPanel">
+      <summary><span data-icon="ShieldCheck"></span>Activity &amp; history <span id="sharingStatus">Sharing off</span></summary>
+      <p class="sharingIntro">These settings apply to supported online players. Device files, subtitles and direct video links stay out of activity sharing and history.</p>
+    <section id="liveControls" hidden aria-label="Video activity sharing">
+      <span data-icon="ShieldCheck"></span>
+      <div class="liveCopy">
+        <strong id="liveHeading">Live video activity is off</strong>
+        <p id="liveDetail">If you share, only the owner can see your current video links and playback status while this tab is visible.</p>
+        <p id="activityNotice" hidden>The owner can see your visit times and any name or email shared by ChatGPT. Saved links and local history stay in this browser.</p>
+        <p id="liveError" role="status" hidden></p>
+      </div>
+      <button type="button" id="shareActivity" class="secondary" aria-describedby="liveDetail">Share activity</button>
+    </section>
+    <section id="watchOptions" hidden aria-label="Watch history privacy">
+      <div>
+        <label><input type="checkbox" id="sharePlays" autocomplete="off" aria-describedby="historyDetail">Share watch history with the owner</label>
+        <p id="historyDetail">Optional for this page. Only the owner can see your last play of each YouTube video for 7 days, up to 100 videos. Instagram playback is unconfirmed and excluded.</p>
+        <p id="historyMessage" role="status" hidden></p>
+      </div>
+      <button type="button" id="clearShared">Clear shared history</button>
+    </section>
+    </details>
     <section id="collection" aria-label="Video collection" hidden></section>
     <p id="storageWarning" hidden>Browser storage is unavailable. Changes will last until you close or reload this page.</p>
   </main>
