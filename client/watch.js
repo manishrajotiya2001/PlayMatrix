@@ -29,21 +29,30 @@ window.watchSharing=(()=>{
       current.add(key);
       if(last.has(key))continue;
       const {kind,id,title,state}=item;
-      writing=writing.then(()=>send('POST',{kind,id,title,state}))
+      writing=writing.then(()=>enabled&&send('POST',{kind,id,title,state}))
         .catch(()=>notify('Couldn’t share this play. You can keep watching.'));
     }
     last=current;
   }
-  function change(){
+  function change(remember=true){
     enabled=toggle.checked;
     last.clear();
     box.dataset.enabled=String(enabled);
-    notify(enabled?'Sharing is on for this page.':'Sharing is off. You can clear earlier shared plays at any time.');
+    if(remember){
+      window.sharingDefaults?.save({history:enabled});
+      notify(enabled?'History sharing is on.':'History sharing is off. You can clear earlier shared plays at any time.');
+    }else message.hidden=true;
     document.dispatchEvent(new Event('playmatrix-history'));
   }
-  toggle.onchange=change;
+  document.addEventListener('playmatrix-preferences',()=>{
+    const consent=window.sharingDefaults.get().history;
+    if(enabled===consent)return;
+    toggle.checked=consent;
+    change(false);
+  });
+  toggle.onchange=()=>change();
   clear.onclick=async()=>{
-    if(!window.confirm('Stop sharing on this page and delete all watch history you shared with the owner? Your local history will stay on this device.'))return;
+    if(!window.confirm('Stop sharing history in this browser and delete all watch history you shared with the owner? Your local history will stay on this device.'))return;
     toggle.checked=false;change();
     clear.disabled=toggle.disabled=true;
     try{

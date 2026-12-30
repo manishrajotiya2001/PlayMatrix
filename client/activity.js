@@ -12,7 +12,7 @@
     controls.dataset.sharing=String(sharing);
     $('liveHeading').textContent=sharing?'Sharing live video activity with the owner':'Live video activity is off';
     $('liveDetail').textContent=sharing?
-      'The owner can see links and playback status for videos in this tab. Sharing pauses when you switch tabs and ends when you reload or close it.':
+      'The owner can see links and playback status for videos in this tab. Sharing pauses while this tab is hidden. Stop sharing here at any time.':
       'If you share, only the owner can see your current video links and playback status while this tab is visible.';
     button.textContent=sharing?'Stop sharing':'Share activity';
   }
@@ -108,10 +108,18 @@
 
   button.onclick=()=>{
     sharing=!sharing;
+    window.sharingDefaults?.save({live:sharing});
     showControls();
     sync();
   };
   new MutationObserver(()=>sync()).observe($('viewing'),{childList:true,subtree:true});
+  document.addEventListener('playmatrix-preferences',()=>{
+    const consent=window.sharingDefaults.get().live;
+    if(consent===sharing)return;
+    sharing=consent;
+    showControls();
+    sync();
+  });
   document.addEventListener('playmatrix-history',()=>sync());
   document.addEventListener('visibilitychange',()=>sync());
   window.addEventListener('pagehide',()=>{closing=true;sync()});

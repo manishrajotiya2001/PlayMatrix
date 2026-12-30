@@ -264,14 +264,6 @@ const NativeMedia=(()=>{
     window.addEventListener('blur',hide);
     if(typeof MutationObserver!=='undefined')new MutationObserver(clean).observe($('viewing'),{childList:true,subtree:true});
     window.addEventListener('pagehide',e=>{if(!e.persisted)queue.forEach(release)});
-    function sharingLabel(){
-      const live=$('liveControls').dataset.sharing==='true',history=$('sharePlays').checked;
-      $('sharingStatus').textContent=live&&history?'Live and history on':live?'Live on':history?'History on':'Sharing off';
-      $('sharingStatus').dataset.active=String(Boolean(live||history));
-    }
-    $('shareActivity').addEventListener?.('click',()=>queueMicrotask(sharingLabel));
-    document.addEventListener('playmatrix-history',sharingLabel);
-    sharingLabel();
   }
   return {init,frame,render,openFiles,start,release,captionText,fileItem,
     setPlaylistEnd(key){stopAfter=key}};

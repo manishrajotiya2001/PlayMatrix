@@ -1,0 +1,41 @@
+#detected.searching .icon{transform:none}
+#add #searchSubmit{min-width:122px}
+main:has(#player[hidden]) #searchResults{display:none}
+#searchResults{margin:-4px 0 24px;border-bottom:1px solid var(--line);padding-bottom:16px}
+.resultBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.resultBar h2{font-size:1.15rem;flex:1;overflow-wrap:anywhere;line-height:1.35}
+#searchYouTube{display:inline-flex;align-items:center;gap:6px;min-height:38px;color:var(--accent);font-size:.92rem;font-weight:700}
+#searchYouTube:hover{text-decoration:underline}
+#searchYouTube .icon{width:17px;height:17px}
+#resultMessage{font-size:.92rem;color:var(--sub);margin:4px 0 16px}
+#resultList{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 16px}
+.resultCard{position:relative;min-width:0}
+.openResult{display:block;width:100%;text-align:left}
+.resultArt{background:var(--raised);color:var(--accent);display:grid;place-items:center;position:relative;overflow:hidden;aspect-ratio:16/9;border-radius:13px}
+.resultArt .icon{width:42px;height:42px}
+.resultArt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .18s}
+.openResult:hover .resultArt img{transform:scale(1.035)}
+.openResult strong,.resultSource{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;margin:10px 1px 0;line-height:1.4;font-size:1rem}
+.openResult:hover strong{color:var(--accent)}
+.resultSource{font-size:.88rem;margin-top:3px;color:var(--sub);font-weight:400;-webkit-line-clamp:1}
+.resultAdd{position:absolute;right:0;top:0;transform:translateY(4px);background:#111519e6;color:white;margin:3px 7px 0 0}
+.resultAdd:enabled:hover{background:#121514;color:var(--action)}
+#moreResults{margin:20px auto 4px;display:flex}
+@media(max-width:990px){
+ #resultList{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #add #searchSubmit{min-width:0}
+}
+@media(max-width:700px){
+ #resultList{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
+ .resultBar{gap:5px 12px}
+ .resultBar h2{font-size:1.05rem;flex:1 1 calc(100% - 50px)}
+ #closeSearch{order:1}
+ #searchYouTube,#expandSearch{order:2}
+ .openResult strong,.resultSource{margin-right:0}
+ .openResult strong{font-size:.93rem}
+ .resultArt{border-radius:10px}
+ .resultAdd{width:32px;height:32px;transform:none;margin:5px}
+}
+@media(max-width:385px){
+ #add #searchSubmit .icon{display:none}
+}

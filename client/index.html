@@ -24,6 +24,10 @@
   <script defer src="activity.js"></script>
   <link rel="stylesheet" href="/playlists.css">
   <script defer src="/playlists.js"></script>
+  <script defer src="/preferences.js"></script>
+  <link rel="stylesheet" href="/search.css">
+  <script defer src="/discover.js"></script>
+  <script defer src="/search.js"></script>
 </head>
 <body>
   <header>
@@ -40,7 +44,7 @@
         <span class="rule"></span>
         <button type="button" class="round" id="theme" aria-label="Switch to light mode" title="Switch to light mode"><span data-icon="Sun"></span></button>
         <button type="button" id="accountButton" aria-haspopup="dialog" aria-controls="accountPanel" hidden>
-          <span class="accountAvatar" id="myInitials" aria-hidden="true"></span><span id="accountButtonText">Account</span>
+          <span class="accountAvatar" id="myInitials" aria-hidden="true"></span><span id="accountButtonText">Account</span><span class="shareFlag" id="shareFlag" hidden>Sharing on</span>
         </button>
       </div>
     </div>
@@ -64,16 +68,29 @@
         Open files
       </button>
       <div class="linkField">
-        <span id="detected" data-icon="Link2"></span>
-        <textarea id="url" rows="1" name="video" inputmode="url" aria-label="Direct video, YouTube or Instagram links, one per line" aria-describedby="inputError" maxlength="48000" placeholder="Paste video, YouTube or Instagram links" spellcheck="false" autocapitalize="off"></textarea>
+        <span id="detected" data-icon="Search"></span>
+        <textarea id="url" rows="1" name="video" inputmode="search" enterkeyhint="search" aria-label="Search videos or paste video links, one per line" aria-describedby="inputError" maxlength="48000" placeholder="Search videos or paste links" spellcheck="false" autocapitalize="off"></textarea>
         <button type="button" id="paste" class="small"><span data-icon="Clipboard"></span>Paste</button>
-        <button type="button" id="reset" class="round" aria-label="Clear link" hidden><span data-icon="X"></span></button>
+        <button type="button" id="reset" class="round" aria-label="Clear search or link" hidden><span data-icon="X"></span></button>
       </div>
-      <button class="primary" type="submit" aria-label="Open video links"><span data-icon="Plus"></span><span>Open<span class="wide"> links</span></span></button>
+      <button class="primary" type="submit" id="searchSubmit" aria-label="Search videos"><span data-icon="Search"></span>Search</button>
       <button class="secondary" type="button" id="mirrorStart" title="Show the same video in several tabs" aria-label="Mirror tabs"><span data-icon="Copy"></span><span>Mirror tabs</span></button>
       <p id="inputError" role="alert" hidden></p>
       <button type="button" id="tryStream" hidden>Try as a direct video</button>
     </form>
+    <section id="searchResults" aria-labelledby="resultHeading" hidden>
+      <div class="resultBar">
+        <h2 id="resultHeading"></h2>
+        <a id="searchYouTube" target="_blank" rel="noopener noreferrer">Search on YouTube <span data-icon="ExternalLink"></span></a>
+        <button id="expandSearch" type="button" class="small" hidden>Show results</button>
+        <button id="closeSearch" type="button" class="round" aria-label="Close results"><span data-icon="X"></span></button>
+      </div>
+      <div id="searchBody">
+        <p id="resultMessage" role="status" aria-live="polite"></p>
+        <div id="resultList"></div>
+        <button class="secondary" type="button" id="moreResults" hidden>Show more videos</button>
+      </div>
+    </section>
     <section id="player" aria-label="Video player">
       <article id="viewing">
         <div id="mirrorTools" hidden>
@@ -113,28 +130,6 @@
         <div id="queueList" role="group" aria-label="Open video tabs"></div>
       </aside>
     </section>
-    <details id="sharingPanel">
-      <summary><span data-icon="ShieldCheck"></span>Activity &amp; history <span id="sharingStatus">Sharing off</span></summary>
-      <p class="sharingIntro">These settings apply to supported online players. Device files, subtitles and direct video links stay out of activity sharing and history.</p>
-    <section id="liveControls" hidden aria-label="Video activity sharing">
-      <span data-icon="ShieldCheck"></span>
-      <div class="liveCopy">
-        <strong id="liveHeading">Live video activity is off</strong>
-        <p id="liveDetail">If you share, only the owner can see your current video links and playback status while this tab is visible.</p>
-        <p id="activityNotice" hidden>The owner can see your visit times and any name or email shared by ChatGPT. Saved links and local history stay in this browser.</p>
-        <p id="liveError" role="status" hidden></p>
-      </div>
-      <button type="button" id="shareActivity" class="secondary" aria-describedby="liveDetail">Share activity</button>
-    </section>
-    <section id="watchOptions" hidden aria-label="Watch history privacy">
-      <div>
-        <label><input type="checkbox" id="sharePlays" autocomplete="off" aria-describedby="historyDetail">Share watch history with the owner</label>
-        <p id="historyDetail">Optional for this page. Only the owner can see your last play of each YouTube video for 7 days, up to 100 videos. Instagram playback is unconfirmed and excluded.</p>
-        <p id="historyMessage" role="status" hidden></p>
-      </div>
-      <button type="button" id="clearShared">Clear shared history</button>
-    </section>
-    </details>
     <section id="collection" aria-label="Video collection" hidden></section>
     <p id="storageWarning" hidden>Browser storage is unavailable. Changes will last until you close or reload this page.</p>
   </main>
@@ -151,6 +146,34 @@
       <a class="button secondary" href="/signout-with-chatgpt?return_to=%2F" target="_top">Sign out</a>
     </div>
     <p id="activityWarning" role="status" hidden>PlayMatrix couldn’t update your visit time. It will try again shortly.</p>
+    <details id="sharingPanel">
+      <summary><span data-icon="ShieldCheck"></span>Activity &amp; history <span id="sharingStatus">Sharing off</span></summary>
+      <p class="sharingIntro">Your choices apply to this account in this browser. Search terms, device files and direct links stay out of the owner’s activity reports.</p>
+      <div id="sharingChoice" hidden>
+        <p>Share live activity and watch history with the owner whenever you use PlayMatrix here?</p>
+        <div><button type="button" class="secondary" id="enableSharing">Yes, share both</button>
+        <button type="button" class="secondary" id="declineSharing">No, keep private</button></div>
+      </div>
+      <p id="prefsWarning" hidden role="status"></p>
+    <section id="liveControls" hidden aria-label="Video activity sharing">
+      <span data-icon="ShieldCheck"></span>
+      <div class="liveCopy">
+        <strong id="liveHeading">Live video activity is off</strong>
+        <p id="liveDetail">If you share, only the owner can see your current video links and playback status while this tab is visible.</p>
+        <p id="activityNotice" hidden>The owner can see your visit times and any name or email shared by ChatGPT. Saved links and local history stay in this browser.</p>
+        <p id="liveError" role="status" hidden></p>
+      </div>
+      <button type="button" id="shareActivity" class="secondary" aria-describedby="liveDetail">Share activity</button>
+    </section>
+    <section id="watchOptions" hidden aria-label="Watch history privacy">
+      <div>
+        <label><input type="checkbox" id="sharePlays" autocomplete="off" aria-describedby="historyDetail">Share watch history with the owner</label>
+        <p id="historyDetail">Only the owner can see the last play of each YouTube or library video for 7 days, up to 100 videos. Instagram is excluded.</p>
+        <p id="historyMessage" role="status" hidden></p>
+      </div>
+      <button type="button" id="clearShared">Clear shared history</button>
+    </section>
+    </details>
     <section id="accountDirectory" hidden aria-label="Owner access">
       <a class="button secondary" href="/admin" id="openAdmin"><span data-icon="ShieldCheck"></span>Open admin portal</a>
       <div class="directoryIntro">

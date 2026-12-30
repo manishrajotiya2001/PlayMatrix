@@ -158,4 +158,9 @@
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updateActivity()});
   window.setInterval(updateActivity,60000);
   if(location.pathname==='/accounts'&&user.owner)showAccounts();
+  if(location.hash==='#sharing'){
+    history.replaceState(null,'','/#player');
+    $('sharingPanel').open=true;
+    showAccounts();
+  }
 })();

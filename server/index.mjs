@@ -141,6 +141,7 @@ async function api(request,env,user,url) {
   const fetchSite=request.headers.get('sec-fetch-site');
   if(fetchSite && fetchSite!=='same-origin' && fetchSite!=='none')return json({error:'Forbidden'},403);
   if(url.pathname==='/api/library'||url.pathname.startsWith('/api/library/'))return libraryApi(request,env,user,url.pathname);
+  if(url.pathname==='/api/search')return searchVideos(request,env);
   if(url.pathname==='/api/history')return historyApi(request,env,user,url);
   if(url.pathname==='/api/live')return shareActivity(request,env.DB,user);
   if(url.pathname==='/api/seen'){

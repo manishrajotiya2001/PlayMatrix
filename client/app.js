@@ -514,6 +514,7 @@ function share(item){
 }
 $('help').onclick=()=>showDialog('How views work',
   '<p>Open one link per tab or paste several links at once for Grid view. Each platform decides which plays count toward its public totals.</p>'+
+  '<h3>Find videos</h3><p>Enter a title, artist or topic such as “new Punjabi song” and choose Search. Select a video to open it, or use the playlist button to save it for later. Search matches your tabs, saved videos, recent history and the shared library. For more matches, choose Search on YouTube.</p>'+
   '<h3>Files and direct links</h3><p>Choose Open files or drop videos here. Use Play next for a playlist or Grid view to see several players. Add SRT or VTT subtitles in single view. Use a direct HTTPS video URL or HLS (.m3u8) link for streams. File and link support depends on your browser and the source.</p>'+
   '<p>Device files and direct links stay out of Saved and History. Closing the page removes these tabs. Direct streams connect to their original host.</p>' +
   '<h3>Playlists and downloads</h3><p>Choose Create playlist to group videos, then open My playlists to play or edit them. Reconnect device files after a refresh. Downloads can save library videos, copies of your files and compatible direct videos. For YouTube or Instagram, check the original post for download options.</p>'+
@@ -536,12 +537,13 @@ function inputChanged(){
   fitInput();
   const item=Media.parse(input.value)||Media.direct(input.value.trim());
   $('detected').innerHTML=item?logo(item):icon('Link2');
+  window.VideoSearch?.changed();
   $('paste').hidden=!!input.value;
   $('reset').hidden=!input.value;
   showError('');
 }
 function fitPlaceholder(){
-  input.placeholder=innerWidth<=510?'Paste video links':innerWidth<=900?'Paste a video URL':'Paste a video, YouTube or Instagram link';
+  input.placeholder=innerWidth<=510?'Search or paste links':innerWidth<=1100?'Search videos or paste links':'Search songs, artists or videos, or paste a link';
 }
 $('paste').setAttribute('aria-label','Paste links from clipboard');
 $('paste').onclick=async()=>{
@@ -636,9 +638,14 @@ function openBatch(items,repeats,mirror,fromPicker,playlist=false){
   else if(items.length>1)notice(opened.length+' tabs selected'+detail);
   else notice('Tab opened'+detail+' · Press Play in the '+opened[0].platform+' player');
 }
-$('add').onsubmit=e=>{e.preventDefault();openLinks()};
+$('add').onsubmit=e=>{
+  e.preventDefault();
+  if(window.VideoSearch?.submit())return;
+  openLinks();
+};
 $('mirrorStart').onclick=()=>{
   if(PlayerMirrors.active()){PlayerMirrors.stop();return}
+  if(input.value.trim()&&window.VideoSearch?.isQuery())return showError('Select a search result first, then choose Mirror tabs.');
   if(input.value.trim()){openLinks(true);return}
   PlayerMirrors.configure(current);
 };

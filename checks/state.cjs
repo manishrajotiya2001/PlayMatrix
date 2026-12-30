@@ -19,7 +19,7 @@ class Element {
   get firstElementChild(){return this.children[0]}
   get lastElementChild(){return this.children.at(-1)}
   get childElementCount(){return this.children.length}
-  scrollIntoView(){} focus(){} select(){} close(){} showModal(){}
+  scrollIntoView(){} focus(){} blur(){} select(){} close(){} showModal(){}
   querySelectorAll(sel){
     return this.children.flatMap(n=>[...(n.className===sel.slice(1)?[n]:[]),...n.querySelectorAll(sel)]);
   }
@@ -219,7 +219,7 @@ async function testMirrors(){
   }
   console.log('Five-pane startup, denied permission recovery, tab sharing, pop-out, 2–5 synced views, and shutdown checks passed.');
 }
-function testSignedIn(){
+async function testSignedIn(){
   // The signed-in player must allow the YouTube API to attach without reloading
   // existing videos or passing any account details to the embed.
   const signedIn=vm.createContext({...context,location:{hash:'',origin:'https://app.example.org'}});
@@ -236,5 +236,50 @@ function testSignedIn(){
   assert.notEqual(embedded.id,make(2).id);
   assert.equal(make(1).src,'https://www.instagram.com/reel/C3XrIkehuO2/embed/');
   console.log('Verified signed-in iframe configuration and isolation.');
+  const searches=[],playlist=[];
+  signedIn.Date=class extends Date{static now(){return Date.parse("2026-12-23T00:00:00Z")}};
+  signedIn.AbortController=AbortController;
+  signedIn.window.PlayMatrixLists={add:video=>playlist.push(video)};
+  signedIn.fetch=async(path,opts)=>{
+    if(path==='/api/search'){
+      searches.push(JSON.parse(opts.body).q);
+      return Response.json({source:'catalog',videos:[]});
+    }
+    if(path==='/api/library')return Response.json({videos:[{id:'12345678-0000-4000-8000-000000000000',title:'Sunny beach'}]});
+    return {ok:false};
+  };
+  for(const file of ['discover.js','search.js'])vm.runInContext(read(file),signedIn);
+  const flush=()=>new Promise(resolve=>setImmediate(resolve));
+  add('new punjabi song');
+  assert.equal(get('searchResults').hidden,false);
+  await flush();
+  assert.equal(searches.length,1);
+  assert.equal(get('resultList').childElementCount,8);
+  assert.match(get('searchYouTube').href,/new%20punjabi%20song/);
+  get('moreResults').onclick();
+  assert(get('resultList').childElementCount>8);
+  const first=get('resultList').firstElementChild;
+  first.lastElementChild.onclick();
+  assert.equal(playlist[0].id,'78iVnV4HU9Y');
+  first.firstElementChild.onclick();
+  assert.equal(get('searchBody').hidden,true);
+  assert.match(get('stage').lastElementChild.src,/youtube.com\/embed\/78iVnV4HU9Y/);
+  assert.equal(vm.runInContext('multi',signedIn),false);
+  get('expandSearch').onclick();
+  assert.equal(get('url').value,'new punjabi song');
+  assert.equal(get('searchBody').hidden,false);
+  add('sunny beach');await flush();
+  get('resultList').firstElementChild.firstElementChild.onclick();
+  assert.match(signedIn.location.href,/^\/library\?v=12345678-/);
+  add('https://youtu.be/M7lc1UVf-VE');await flush();
+  assert.equal(searches.length,2);
+  assert.equal(get('searchResults').hidden,true);
+  add('https://example.org/private?token=SECRET');await flush();
+  assert.equal(get('tryStream').hidden,false);
+  assert.equal(searches.length,2);
+  add('new punjabi song');add('not-a-real-topic-777');await flush();
+  assert.equal(get('resultList').childElementCount,0);
+  assert.match(get('resultMessage').textContent,/No matches/);
+  console.log('Verified keyword search, playlist action, player opening, library handoff, link handling and stale search cancellation.');
 }
 testMirrors().then(testSignedIn).catch(e=>{console.error(e);process.exitCode=1});
