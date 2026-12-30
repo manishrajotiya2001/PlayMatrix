@@ -16,8 +16,8 @@
   function sync(){
     const running=inApp();
     document.querySelectorAll('[data-setup]').forEach(a=>{
-      a.textContent=running?'Test playback':'Install & test';
-      a.href=running?'/install#test':'/install';
+      a.textContent=running?'Test playback':'Get the app';
+      a.href=running?'/install#test':'/download';
     });
     if(!isInstallPage)return;
     element('pageHeading').textContent=running?'PlayMatrix is running':'Install PlayMatrix';

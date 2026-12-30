@@ -1,7 +1,7 @@
 'use strict';
 // Network-only navigations. Never handle credentials, callbacks, APIs, media,
 // non-navigation traffic or other origins. Do not cache personalized pages.
-const pages=new Set(['/','/index.html','/library','/library/','/install','/install/','/admin','/admin/','/accounts']);
+const pages=new Set(['/','/index.html','/library','/library/','/install','/install/','/download','/download/','/admin','/admin/','/accounts']);
 self.addEventListener('fetch',event=>{
   const request=event.request;
   if(request.method!=='GET'||request.mode!=='navigate')return;

@@ -1,3 +1,4 @@
+import {execFileSync} from 'node:child_process';
 import {readFile, readdir, mkdir, writeFile, copyFile} from 'node:fs/promises';
 import {extname} from 'node:path';
 const formats={
@@ -24,6 +25,12 @@ async function collect(dir){
   }
 }
 await collect('');
+// Build a small offline edition from the two public files only. Exclude paths
+// and OS metadata so the download is portable across desktop systems.
+files['/PlayMatrix-Portable.zip']={
+  type:'application/zip',binary:true,
+  body:execFileSync('zip',['-q','-X','-j','-','PlayMatrix.html','README.txt'],{cwd:'portable'}).toString('base64')
+};
 // Browser decoders are served from our own origin and loaded only when needed.
 for(const [name,location] of [
   ['hls','hls.js/dist/hls.min.mjs'],

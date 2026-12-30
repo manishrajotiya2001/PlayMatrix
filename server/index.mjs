@@ -205,6 +205,11 @@ export default {
     }
     const head=request.method==='HEAD';
     if(!head && request.method!=='GET')return new Response(null,{status:405,headers:{allow:'GET, HEAD'}});
+    if(path==='/download'||path==='/download/'){
+      const page=html(assets['/download.html'].body,head);
+      page.headers.set('content-security-policy',"default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'");
+      return page;
+    }
     if(path==='/install'||path==='/install/')return html(assets['/install.html'].body,head);
     const admin=['/admin','/admin/','/admin.html'].includes(path);
     const library=path==='/library'||path==='/library/';
@@ -252,7 +257,14 @@ export default {
     const file=Object.hasOwn(assets,path)?assets[path]:null;
     if(!file)return new Response('Not found',{status:404,headers:privateHeaders});
     const body=head?null:(file.binary?Uint8Array.from(atob(file.body),c=>c.charCodeAt(0)):file.body);
-    if(path==='/assets/playback-test.mp4'){
+    if(path==='/PlayMatrix-Portable.zip'){
+      return new Response(body,{headers:{
+        'content-type':file.type,'content-disposition':'attachment; filename="PlayMatrix-Portable.zip"',
+        'x-content-type-options':'nosniff','cache-control':'public, max-age=600',
+        'content-length':String(body?.byteLength??atob(file.body).length)
+      }});
+    }
+    if(path==='/assets/playback-test.mp4'||path==='/assets/scenes.mp4'){
       const size=body?.byteLength??atob(file.body).length;
       const headers={'content-type':'video/mp4','accept-ranges':'bytes','cache-control':'public, max-age=3600','content-length':String(size)};
       const range=!head&&request.headers.get('range');
