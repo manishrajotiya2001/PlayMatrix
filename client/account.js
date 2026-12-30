@@ -21,7 +21,7 @@
 
   $('accountButton').hidden=false;
   $('myInitials').textContent=$('profileInitials').textContent=initials(user.name,user.email);
-  $('profileName').textContent=user.name || (user.owner?'Playnest owner':'Signed in');
+  $('profileName').textContent=user.name || (user.owner?'PlayMatrix owner':'Signed in');
   $('profileEmail').textContent=user.email;
   $('accountButtonText').textContent=user.owner?'Accounts':'Account';
   $('accountButton').title=user.owner?'View signed-in accounts':'My account';
@@ -78,7 +78,7 @@
   function reportSignedOut(){
     rows=[];initialized=false;
     $('directoryRows').replaceChildren();
-    $('directorySummary').textContent='Your session changed. Reload Playnest to sign in again.';
+    $('directorySummary').textContent='Your session changed. Reload PlayMatrix to sign in again.';
     $('moreAccounts').hidden=true;
     $('accountDirectory').hidden=true;
     $('profileName').textContent='Session changed';

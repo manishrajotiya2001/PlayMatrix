@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0e1012">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="playnest-account" content="__PLAYNEST_ACCOUNT__">
-  <title>Playnest — Video player</title>
+  <title>PlayMatrix — Video player</title>
   <meta name="description" content="Open YouTube Shorts and Instagram Reels in tabs or a multi-video grid. Save favorites and share the original links.">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="preload" as="font" type="font/woff" href="assets/DMSans_700Bold.woff" crossorigin>
@@ -22,7 +22,7 @@
 <body>
   <header>
     <div class="wrap bar">
-      <a href="#player" id="home" class="brand"><img alt="" src="assets/logo.svg" width="38" height="38">Playnest</a>
+      <a href="#player" id="home" class="brand"><img alt="" src="assets/logo.svg" width="38" height="38">PlayMatrix</a>
       <nav aria-label="Main navigation">
         <a href="#player" aria-current="page" data-page="player"><span data-icon="MonitorPlay"></span>Player</a>
         <a href="#saved" data-page="saved"><span data-icon="Bookmark"></span>Saved</a>
@@ -105,10 +105,10 @@
       <div class="profileText"><strong id="profileName"></strong><span id="profileEmail"></span></div>
       <a class="button secondary" href="/signout-with-chatgpt?return_to=%2F" target="_top">Sign out</a>
     </div>
-    <p id="activityWarning" role="status" hidden>Playnest couldn’t update your visit time. It will try again shortly.</p>
+    <p id="activityWarning" role="status" hidden>PlayMatrix couldn’t update your visit time. It will try again shortly.</p>
     <section id="accountDirectory" hidden aria-label="Owner access">
       <div class="directoryIntro">
-        <p>Only you can see who has opened Playnest while signed in.</p>
+        <p>Only you can see who has opened PlayMatrix while signed in.</p>
         <button class="round" type="button" id="refreshAccounts" aria-label="Refresh accounts" title="Refresh accounts"><span data-icon="RotateCcw"></span></button>
       </div>
       <div class="directoryTools">
@@ -124,12 +124,12 @@
       <div id="directorySummary" role="status" aria-live="polite"></div>
       <div id="directoryRows"></div>
       <button class="secondary" type="button" id="moreAccounts" hidden>Load more</button>
-      <p class="directoryHint">Times are shown in your time zone. “Recent” means Playnest was visible in the last two minutes. Visits are recorded from this update onward.</p>
+      <p class="directoryHint">Times are shown in your time zone. “Recent” means PlayMatrix was visible in the last two minutes. Visits are recorded from this update onward.</p>
     </section>
     <details class="loginHelp">
       <summary>How do I use Gmail?</summary>
-      <p>Playnest uses ChatGPT sign-in. To switch accounts, sign out and choose <strong>Continue with Google</strong> on the ChatGPT login screen. Choose the Gmail account that has access to Playnest.</p>
-      <p>The Gmail filter matches email addresses. Playnest does not read your inbox or see how you authenticated.</p>
+      <p>PlayMatrix uses ChatGPT sign-in. To switch accounts, sign out and choose <strong>Continue with Google</strong> on the ChatGPT login screen. Choose the Gmail account that has access to PlayMatrix.</p>
+      <p>The Gmail filter matches email addresses. PlayMatrix does not read your inbox or see how you authenticated.</p>
     </details>
   </dialog>
   <div id="toast" role="status" aria-live="polite" hidden></div>

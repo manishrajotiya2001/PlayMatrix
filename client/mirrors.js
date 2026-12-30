@@ -21,7 +21,7 @@ const PlayerMirrors = (() => {
     try {
       const [video]=stream.getVideoTracks();
       if(!video || video.getSettings().displaySurface!=='browser' || stream.getAudioTracks().length){
-        throw Error('Choose the current Playnest tab.');
+        throw Error('Choose the current PlayMatrix tab.');
       }
       if(env.RestrictionTarget?.fromElement && video.restrictTo){
         const target=await env.RestrictionTarget.fromElement(element);
@@ -152,13 +152,13 @@ const PlayerMirrors = (() => {
     if(!tab){notice('Your browser blocked the new tab. The copy is still playing here.');return}
     const doc=tab.document;
     tab.opener=null;
-    doc.title='Tab '+number+' · Playnest';
+    doc.title='Tab '+number+' · PlayMatrix';
     const css=doc.createElement('style');
     css.textContent='body{background:#0e1012;color:#edf1f4;font:16px system-ui;margin:0;display:flex;flex-direction:column;align-items:center;height:100dvh}video{width:100%;min-height:0;flex:1;object-fit:contain;background:#050608}p{padding:14px 8px;margin:0;text-align:center}';
     doc.head.append(css);
     const video=createVideo(doc,state.stream);
     const label=doc.createElement('p');
-    label.textContent='Playnest · Tab '+number+' · Control playback in the original tab';
+    label.textContent='PlayMatrix · Tab '+number+' · Control playback in the original tab';
     doc.body.append(video,label);
     state.popouts.set(number,{tab,doc,video});
   }
@@ -171,8 +171,8 @@ const PlayerMirrors = (() => {
       if(session!==state || state.pending)return;
       if(state.stream){returnToLocal(state);return}
       showDialog('Separate browser tabs',
-        '<p>The in-app copies are already synced. For separate browser tabs, share <strong>this Playnest tab</strong> in the next prompt.</p>'+
-        '<p>Only the player area is displayed in each new tab. Playnest does not record or upload it.</p>'+
+        '<p>The in-app copies are already synced. For separate browser tabs, share <strong>this PlayMatrix tab</strong> in the next prompt.</p>'+
+        '<p>Only the player area is displayed in each new tab. PlayMatrix does not record or upload it.</p>'+
         '<div class="dialogActions"><button class="secondary" id="stayLocal">Keep in app</button><button id="shareForTabs" class="primary">Share tab</button></div>');
       $('stayLocal').onclick=()=>modal.close();
       $('shareForTabs').onclick=()=>{modal.close();enableSharing(state)};
@@ -213,7 +213,7 @@ const PlayerMirrors = (() => {
         notice('Separate tabs need sharing permission. Your in-app tabs are still open.');
       }else{
         stop();
-        showDialog('Tab sharing unavailable','<p>Open Playnest in Chrome and use the in-app tabs without screen sharing. The original player is still available.</p>');
+        showDialog('Tab sharing unavailable','<p>Open PlayMatrix in Chrome and use the in-app tabs without screen sharing. The original player is still available.</p>');
       }
     }finally{
       state.pending=false;
@@ -266,14 +266,14 @@ const PlayerMirrors = (() => {
     if(!item){showError('Paste a video link to mirror first.');return}
     const method=renderer(window);
     if(!method && !canCapture()){
-      showDialog('Mirror tabs','<p>Open Playnest in Chrome or Safari to use synced tabs without sharing your screen.</p><p>You can still watch in the original player.</p>');
+      showDialog('Mirror tabs','<p>Open PlayMatrix in Chrome or Safari to use synced tabs without sharing your screen.</p><p>You can still watch in the original player.</p>');
       return;
     }
     showDialog('Mirror tabs',
-      '<p>Choose how many copies to show in Playnest. Use Tab 1 to play, pause and control sound for all of them.</p>'+
+      '<p>Choose how many copies to show in PlayMatrix. Use Tab 1 to play, pause and control sound for all of them.</p>'+
       '<fieldset class="mirrorCounts"><legend>Total tabs</legend>'+
       [2,3,4,5].map(n=>'<label><input type="radio" name="copies" value="'+n+'" '+(n===count?'checked':'')+'><span>'+n+' tabs</span></label>').join('')+'</fieldset>'+
-      (method?'<p>No screen sharing is needed for in-app tabs.</p>':'<p>This browser needs tab sharing. Choose this Playnest tab in the prompt.</p>')+
+      (method?'<p>No screen sharing is needed for in-app tabs.</p>':'<p>This browser needs tab sharing. Choose this PlayMatrix tab in the prompt.</p>')+
       '<p class="foot">All tabs show the same playback. Copies do not add views.</p>'+
       '<div class="dialogActions"><button class="secondary" id="cancelMirror">Cancel</button><button class="primary" id="confirmMirror">'+(method?'Show tabs':'Share tab')+'</button></div>');
     $('cancelMirror').onclick=()=>modal.close();

@@ -464,7 +464,7 @@ function updateItem(key,values){
   save();renderQueue();renderNow();renderCollection();
 }
 function rename(item){
-  showDialog('Rename video','<form id="nameForm"><p>This changes the title in Playnest on this browser.</p><input id="newTitle" aria-label="Video title" required maxlength="150" class="textInput" value="'+safe(title(item))+'"><div class="dialogActions"><button type="button" class="secondary" id="cancel">Cancel</button><button class="primary" type="submit">Save</button></div></form>');
+  showDialog('Rename video','<form id="nameForm"><p>This changes the title in PlayMatrix on this browser.</p><input id="newTitle" aria-label="Video title" required maxlength="150" class="textInput" value="'+safe(title(item))+'"><div class="dialogActions"><button type="button" class="secondary" id="cancel">Cancel</button><button class="primary" type="submit">Save</button></div></form>');
   $('newTitle').select();
   $('cancel').onclick=()=>modal.close();
   $('nameForm').onsubmit=e=>{
@@ -498,7 +498,7 @@ $('help').onclick=()=>showDialog('How views work',
   '<h3>Mirror tabs</h3><p>Mirror tabs shows several copies of one playback. The copies share a single source and do not generate additional plays or views.</p>'+
   '<h3>'+ytLogo+'YouTube</h3><p>Press Play inside the YouTube player. YouTube may discard plays of the same video across multiple tabs. <a class="helpLink" target="_blank" rel="noopener" href="https://support.google.com/youtube/answer/2991785">Learn more</a></p>'+
   '<h3>'+igLogo+'Instagram</h3><p>Reel views can include plays and replays. If the embed is unavailable, choose Open on Instagram to watch in the app or on the website.</p>'+
-  '<p class="foot">Use Share to send the original link to other viewers. Playnest saves your open tabs, bookmarks and recently opened links in this browser. History records openings, even if you don’t press Play.</p>');
+  '<p class="foot">Use Share to send the original link to other viewers. PlayMatrix saves your open tabs, bookmarks and recently opened links in this browser. History records openings, even if you don’t press Play.</p>');
 
 // Adding a URL never plays a video automatically.
 const input=$('url');

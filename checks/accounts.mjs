@@ -16,7 +16,7 @@ const env={
   }},
   PLAYNEST_OWNER_EMAIL:'Owner@Example.org'
 };
-const owner={uid:'user1',email:'owner@example.org',name:'Playnest Owner'};
+const owner={uid:'user1',email:'owner@example.org',name:'PlayMatrix Owner'};
 const visitor={uid:'user2',email:'alice@example.org',name:'आशा <script>'};
 const read=async(path,user,options={},server=env)=>{
   const headers=new Headers(options.headers||{});
@@ -32,7 +32,10 @@ const read=async(path,user,options={},server=env)=>{
 };
 const parse=html=>JSON.parse(decodeURIComponent(html.match(/name="playnest-account" content="([^"]+)"/)[1]));
 const count=()=>sql.prepare('select count(*) n from playnest_accounts').get().n;
-assert.match(await (await read('/')).text(),/signin-with-chatgpt/);
+const login=await (await read('/')).text();
+assert.match(login,/signin-with-chatgpt/);
+assert.match(login,/<title>Sign in to PlayMatrix<\/title>/);
+assert.doesNotMatch(login,/Playnest/);
 assert.equal((await read('/api/accounts')).status,401);
 assert.equal((await read('/api/accounts?owner=true',visitor)).status,403);
 assert.equal((await read('/accounts',visitor)).status,403);
@@ -47,7 +50,11 @@ Date.now=()=>time;
 const initial=time;
 const doc=await read('/',owner);
 assert.match(doc.headers.get('cache-control'),/no-store/);
-const info=parse(await doc.text());
+const page=await doc.text();
+assert.match(page,/<title>PlayMatrix — Video player<\/title>/);
+assert.match(page,/>PlayMatrix<\/a>/);
+assert.doesNotMatch(page,/Playnest/);
+const info=parse(page);
 assert.ok(info.owner&&info.recorded);
 assert.equal(info.email,owner.email);
 assert.equal(count(),1);

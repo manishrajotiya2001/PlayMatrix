@@ -24,7 +24,7 @@ function json(data,status=200){
 function html(markup,head=false,status=200){
   return new Response(head?null:markup,{status,headers:{...privateHeaders,'content-type':'text/html; charset=utf-8'}});
 }
-const loginPage='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in to Playnest</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/account.css"></head><body class="login"><main><div class="brand"><img src="/assets/logo.svg" width="38" alt="">Playnest</div><h1>Sign in to Playnest</h1><p>To use your Gmail address, choose <strong>Continue with Google</strong> on the ChatGPT login screen and select the account that has access.</p><a class="button primary" target="_top" href="/signin-with-chatgpt?return_to=%2F">Sign in with ChatGPT</a><p class="smallNote">The owner can see your name, email and first and last visit times. Saved videos and watch history stay in this browser.</p></main></body></html>';
+const loginPage='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in to PlayMatrix</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/account.css"></head><body class="login"><main><div class="brand"><img src="/assets/logo.svg" width="38" alt="">PlayMatrix</div><h1>Sign in to PlayMatrix</h1><p>To use your Gmail address, choose <strong>Continue with Google</strong> on the ChatGPT login screen and select the account that has access.</p><a class="button primary" target="_top" href="/signin-with-chatgpt?return_to=%2F">Sign in with ChatGPT</a><p class="smallNote">The owner can see your name, email and first and last visit times. Saved videos and watch history stay in this browser.</p></main></body></html>';
 
 async function recordActivity(db,user,now){
   await db.prepare(
@@ -37,7 +37,7 @@ async function recordActivity(db,user,now){
   ).bind(user.uid,user.email,user.name,now,now).run();
 }
 async function api(request,env,user,url) {
-  if(!user)return json({error:'Sign in to Playnest.'},401);
+  if(!user)return json({error:'Sign in to PlayMatrix.'},401);
   const fetchSite=request.headers.get('sec-fetch-site');
   if(fetchSite && fetchSite!=='same-origin' && fetchSite!=='none')return json({error:'Forbidden'},403);
   if(url.pathname==='/api/seen'){
@@ -72,7 +72,7 @@ export default {
     if(!head && request.method!=='GET')return new Response(null,{status:405,headers:{allow:'GET, HEAD'}});
     if(['/', '/index.html', '/accounts'].includes(path)){
       if(!user)return html(loginPage,head);
-      if(path==='/accounts' && !user.owner)return html('<h1>Owner access required</h1><a href="/">Go to Playnest</a>',head,403);
+      if(path==='/accounts' && !user.owner)return html('<h1>Owner access required</h1><a href="/">Go to PlayMatrix</a>',head,403);
       let recorded=false;
       if(!head){
         try{await recordActivity(env.DB,user,Date.now());recorded=true}catch{}
