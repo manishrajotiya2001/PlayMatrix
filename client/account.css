@@ -51,9 +51,8 @@
 .login main{max-width:460px;background:var(--panel);border:1px solid var(--line);padding:clamp(22px,4vw,34px);border-radius:20px}
 .login h1{font-size:1.68rem;margin:28px 0 12px}
 .login p{line-height:1.56;color:var(--sub)}
-.login .primary{margin:20px 0 4px;width:100%}
-#signInSteps + .primary{padding:12px;text-align:center;text-wrap:balance}
-@media(max-width:390px){#signInSteps + .primary{font-size:.94rem;padding-inline:8px}}
+.login .primary{margin:20px 0 4px;width:100%;padding:12px;text-align:center;text-wrap:balance}
+@media(max-width:390px){.login .primary{font-size:.94rem;padding-inline:8px}}
 @media(max-width:1240px){.tools{gap:14px}.rule{display:none}#help .helpText{display:none}#help{width:2rem;height:2rem}#help .icon{width:21px;height:21px}}
 @media(max-width:960px){.tools{gap:13px}}
 @media(max-width:650px){
@@ -114,4 +113,29 @@
 @media(max-width:690px){
   #liveControls{display:grid;grid-template-columns:20px 1fr;gap:9px;padding:12px}
   #shareActivity{grid-column:2;justify-self:start;min-height:34px}
+}
+.modeRow,.playerModes,.playerModes a,#watchOptions,#watchOptions label{display:flex;align-items:center}
+.modeRow{gap:12px 20px;flex-wrap:wrap;justify-content:space-between;margin-bottom:18px}
+.modeRow p,#watchOptions p{font-size:.875rem;color:var(--sub)}
+.playerModes{gap:4px;padding:4px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
+.playerModes a{padding:8px 14px;font-size:.94rem;gap:7px;font-weight:700;color:var(--sub);border-radius:9px}
+.playerModes a:hover{color:var(--text)}
+.playerModes [aria-current]{background:var(--accent-bg);color:var(--accent)}
+.playerModes .icon{width:18px;height:18px}
+main:has(#player[hidden]) .modeRow{display:none}
+#watchOptions{gap:12px 24px;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 17px;margin-bottom:20px}
+#liveControls:has(+#watchOptions:not([hidden])){margin-bottom:0;border-bottom:0;border-radius:14px 14px 0 0}
+#liveControls:not([hidden])+#watchOptions{border-radius:0 0 14px 14px}
+#watchOptions label{gap:14px;font-weight:700;font-size:.95rem;cursor:pointer}
+#watchOptions input{width:19px;height:19px;margin:0;flex:none;accent-color:var(--accent);cursor:pointer}
+#watchOptions p{margin:3px 0 0 33px}
+#watchOptions[data-enabled=true] label,#watchOptions #historyMessage{color:var(--accent)}
+#clearShared{color:var(--sub);font-size:.875rem;min-height:36px;flex:none;text-decoration:underline;text-underline-offset:3px}
+#clearShared:hover{color:var(--text)}
+@media(max-width:690px){
+ #watchOptions{padding:12px;flex-direction:column;align-items:start;gap:4px}
+ #watchOptions label{gap:10px}
+ #watchOptions p,#clearShared{margin-left:29px}
+ .modeRow{gap:9px}
+ .playerModes a{font-size:.88rem;padding:8px 10px}
 }

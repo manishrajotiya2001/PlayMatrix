@@ -37,16 +37,20 @@ const loginPage=`<!doctype html>
   <h1>Sign in to PlayMatrix</h1>
   <p id="signInSteps">On the ChatGPT sign-in screen, choose <strong>Continue with Google</strong> for Gmail or use your <strong>phone number</strong> if that option is available.</p>
   <a class="button primary" aria-describedby="signInSteps" target="_top" href="/signin-with-chatgpt?return_to=%2F">Sign in with Gmail or phone number</a>
-  <p class="smallNote">The owner can see your visit times and any name or email shared by ChatGPT. Saved videos and history stay on this device. You can choose to share live video activity with the owner.</p>
+  <details class="loginHelp">
+    <summary>Phone sign-in asks for a different method?</summary>
+    <p>Use the method you originally used for the account shown. If you signed up with Google, choose <strong>Continue with Google</strong> and select that Gmail account.</p>
+  </details>
+  <p class="smallNote">The owner can see your visit times and any name or email shared by ChatGPT. Saved links stay on your device. Sharing live activity and watch history is optional.</p>
 </main></body></html>`;
 
 function adminEntry(signedIn){
   const heading=signedIn?'Owner account required':'Admin portal';
   const copy=signedIn?
     'This account does not have admin access. Switch to the ChatGPT account that owns PlayMatrix.':
-    'Sign in with the ChatGPT account that owns PlayMatrix. If you use Gmail, choose Continue with Google on the sign-in screen.';
+    'Use the owner account’s usual sign-in method on the ChatGPT screen. Choose Continue with Google for Gmail or use your linked phone number if offered.';
   const route=signedIn?'/signout-with-chatgpt':'/signin-with-chatgpt';
-  const label=signedIn?'Sign out and switch accounts':'Sign in with ChatGPT';
+  const label=signedIn?'Sign out and switch accounts':'Sign in with Gmail or phone number';
   return `<!doctype html>
     <html lang="en"><head>
       <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -127,6 +131,8 @@ async function api(request,env,user,url) {
   if(!user)return json({error:'Sign in to PlayMatrix.'},401);
   const fetchSite=request.headers.get('sec-fetch-site');
   if(fetchSite && fetchSite!=='same-origin' && fetchSite!=='none')return json({error:'Forbidden'},403);
+  if(url.pathname==='/api/library'||url.pathname.startsWith('/api/library/'))return libraryApi(request,env,user,url.pathname);
+  if(url.pathname==='/api/history')return historyApi(request,env,user,url);
   if(url.pathname==='/api/live')return shareActivity(request,env.DB,user);
   if(url.pathname==='/api/seen'){
     if(request.method!=='POST')return json({error:'Method not allowed'},405);
@@ -143,7 +149,7 @@ async function api(request,env,user,url) {
     const now=Date.now();
     const query="SELECT a.email,CASE WHEN a.email='' AND a.full_name IS NULL THEN 'Visitor '||a.rowid ELSE a.full_name END AS name,"+
       'a.first_seen AS firstSeen,a.last_seen AS lastSeen,'+
-      'a.user_id = ? AS isSelf'+(live?',l.videos AS videos':'')+' FROM playnest_accounts a '+
+      'a.user_id = ? AS isSelf'+(live?',a.rowid AS accountNumber,l.videos AS videos':'')+' FROM playnest_accounts a '+
       (live?'LEFT JOIN playnest_live l ON l.user_id=a.user_id AND l.updated_at>? ':'')+
       'ORDER BY a.last_seen DESC, a.user_id LIMIT 101 OFFSET ?';
     const args=live?[user.uid,now-liveLifetime,offset]:[user.uid,offset];
@@ -167,16 +173,21 @@ export default {
     const head=request.method==='HEAD';
     if(!head && request.method!=='GET')return new Response(null,{status:405,headers:{allow:'GET, HEAD'}});
     const admin=['/admin','/admin/','/admin.html'].includes(path);
-    if(admin || ['/', '/index.html', '/accounts'].includes(path)){
+    const library=path==='/library'||path==='/library/';
+    if(admin || library || ['/', '/index.html', '/accounts'].includes(path)){
       if(admin && !user?.owner)return html(adminEntry(Boolean(user)),head,user?403:200);
-      if(!user)return html(path==='/accounts'?loginPage.replace('return_to=%2F"', 'return_to=%2Faccounts"'):loginPage,head);
+      if(!user){
+        const video=url.searchParams.get('v');
+        const next=library?'/library'+(videoId.test(video||'')?'?v='+video:''):path==='/accounts'?'/accounts':'/';
+        return html(loginPage.replace('return_to=%2F"', 'return_to='+encodeURIComponent(next)+'"'),head);
+      }
       if(path==='/accounts' && !user.owner)return html('<h1>Owner access required</h1><a href="/">Go to PlayMatrix</a>',head,403);
       let recorded=false;
       if(!head){
         try{await recordActivity(env.DB,user,Date.now());recorded=true}catch{}
       }
       const data=encodeURIComponent(JSON.stringify({...user,recorded}));
-      return html(assets[admin?'/admin.html':'/index.html'].body.replace('__PLAYNEST_ACCOUNT__',data),head);
+      return html(assets[admin?'/admin.html':library?'/library.html':'/index.html'].body.replace('__PLAYNEST_ACCOUNT__',data),head);
     }
     if(path.endsWith('.html'))return new Response('Not found',{status:404,headers:privateHeaders});
     const file=Object.hasOwn(assets,path)?assets[path]:null;

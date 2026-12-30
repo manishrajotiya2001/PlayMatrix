@@ -22,7 +22,7 @@ async function collect(dir){
 }
 await collect('');
 if(!files['/index.html'].body.includes('__PLAYNEST_ACCOUNT__'))throw new Error('Missing identity placeholder');
-const main=await readFile('server/index.mjs','utf8');
+const main=(await readFile('server/index.mjs','utf8'))+'\n'+(await readFile('server/library.mjs','utf8'));
 await mkdir('dist/server',{recursive:true});
 await mkdir('dist/.openai',{recursive:true});
 await copyFile('.openai/hosting.json','dist/.openai/hosting.json');

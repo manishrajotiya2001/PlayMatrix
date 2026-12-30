@@ -18,6 +18,7 @@
   <script defer src="mirrors.js"></script>
   <script defer src="app.js"></script>
   <script defer src="account.js"></script>
+  <script defer src="watch.js"></script>
   <script defer src="activity.js"></script>
 </head>
 <body>
@@ -41,15 +42,27 @@
     </div>
   </header>
   <main class="wrap">
+    <div class="modeRow">
+      <div class="playerModes"><a href="#player" aria-current="page">Video links</a><a href="/library"><span data-icon="MonitorPlay"></span>Ad-free library</a></div>
+      <p>YouTube and Instagram control ads in their players.</p>
+    </div>
     <section id="liveControls" hidden aria-label="Video activity sharing">
       <span data-icon="ShieldCheck"></span>
       <div class="liveCopy">
         <strong id="liveHeading">Live video activity is off</strong>
         <p id="liveDetail">If you share, only the owner can see your current video links and playback status while this tab is visible.</p>
-        <p id="activityNotice" hidden>The owner can see your visit times and any name or email shared by ChatGPT. Saved videos and history stay in this browser.</p>
+        <p id="activityNotice" hidden>The owner can see your visit times and any name or email shared by ChatGPT. Saved links and local history stay in this browser.</p>
         <p id="liveError" role="status" hidden></p>
       </div>
       <button type="button" id="shareActivity" class="secondary" aria-describedby="liveDetail">Share activity</button>
+    </section>
+    <section id="watchOptions" hidden aria-label="Watch history privacy">
+      <div>
+        <label><input type="checkbox" id="sharePlays" autocomplete="off" aria-describedby="historyDetail">Share watch history with the owner</label>
+        <p id="historyDetail">Optional for this page. Only the owner can see your last play of each YouTube video for 7 days, up to 100 videos. Instagram playback is unconfirmed and excluded.</p>
+        <p id="historyMessage" role="status" hidden></p>
+      </div>
+      <button type="button" id="clearShared">Clear shared history</button>
     </section>
     <form id="add" autocomplete="off" novalidate>
       <div class="linkField">

@@ -80,6 +80,20 @@ async function run(){
   ui.shareActivity.onclick();assert.deepEqual(latest().items,[]);
   const stopped=requests.length;
   await observe();await tick();assert.equal(requests.length,stopped);
+  // History sharing alone must not enable live snapshots or report Instagram plays.
+  const plays=[];
+  window.watchSharing={enabled:()=>true,playing:items=>plays.push(...items.filter(v=>v.state==='playing'))};
+  const separate=add('https://www.youtube.com/watch?v=fyOVKyaKJq4','Secret title',true);
+  await listeners['playmatrix-history']();
+  assert.equal(plays.length,0);
+  players.get(separate).events.onStateChange({data:1});
+  assert.equal(plays.length,1);
+  assert.equal(plays[0].title,'');
+  assert.equal(plays[0].id,'fyOVKyaKJq4');
+  assert.equal(requests.length,stopped);
+  separate.isConnected=false;
+  delete window.watchSharing;
+  await observe();
   const twin=add('https://www.instagram.com/reel/C3XrIkehuO2/');
   ui.shareActivity.onclick();assert.equal(latest().items.length,1);
   twin.isConnected=false;reel.isConnected=false;await observe();

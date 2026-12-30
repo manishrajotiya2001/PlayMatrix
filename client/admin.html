@@ -32,6 +32,7 @@
         <div>
           <h1 id="pageTitle">Admin portal</h1>
           <p class="accountLine">Signed in as <strong id="ownerEmail"></strong></p>
+          <a href="/library" class="manageLibrary"><span data-icon="MonitorPlay"></span>Manage ad-free library</a>
         </div>
         <div class="refreshBar">
           <span id="updated"></span>
@@ -101,5 +102,14 @@
     <p class="adminNote"><span data-icon="Info"></span><span>Only you can see this list. It refreshes every 10 seconds. YouTube can report playing or paused. Open means a video is loaded in PlayMatrix and playback is unconfirmed. Instagram only shows Open. Times are local.</span></p>
     <noscript>Enable JavaScript to view signed-in accounts.</noscript>
   </main>
+  <dialog id="watchDialog" aria-labelledby="watchHeading">
+    <div class="dialogHead"><h2 id="watchHeading">Watch history</h2>
+      <button type="button" class="round" id="watchClose" aria-label="Close watch history"><span data-icon="X"></span></button>
+    </div>
+    <p id="watchAccount"></p>
+    <p class="watchIntro">Last reported play of each video shared by this viewer in the past 7 days. Includes up to 100 YouTube and library videos. Instagram opens are excluded.</p>
+    <p id="watchMessage" role="status"></p>
+    <ol id="watchRows"></ol>
+  </dialog>
 </body>
 </html>

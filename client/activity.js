@@ -17,7 +17,7 @@
     button.textContent=sharing?'Stop sharing':'Share activity';
   }
   function visible(){
-    return sharing && !closing && document.visibilityState==='visible' && !$('player').hidden;
+    return (sharing||window.watchSharing?.enabled()) && !closing && document.visibilityState==='visible' && !$('player').hidden;
   }
 
   // Only connect the official YouTube API when this viewer enables sharing.
@@ -78,7 +78,9 @@
       players.delete(frame);
       try{entry.player?.destroy()}catch{}
     }
-    const items=visible()?collect():[];
+    const active=visible()?collect():[];
+    window.watchSharing?.playing(active);
+    const items=sharing?active:[];
     const next=JSON.stringify(items);
     if(previous===next && (!pulse||!items.length))return;
     previous=next;
@@ -110,6 +112,7 @@
     sync();
   };
   new MutationObserver(()=>sync()).observe($('viewing'),{childList:true,subtree:true});
+  document.addEventListener('playmatrix-history',()=>sync());
   document.addEventListener('visibilitychange',()=>sync());
   window.addEventListener('pagehide',()=>{closing=true;sync()});
   window.setInterval(()=>sync(true),15000);

@@ -88,6 +88,59 @@
     }
     return cell;
   }
+  const historyDialog=byId('watchDialog');
+  let historyTarget=null,requestId=0;
+  function historyRow(item){
+    const row=node('li',null);
+    const title=node('a',item.title||item.id,'mediaTitle');
+    title.href=item.href;
+    title.target='_blank';title.rel='noopener noreferrer';
+    const meta=node('div',null,'watchMeta');
+    const date=node('time',formatDate.format(item.played)+' · '+formatTime.format(item.played));
+    date.dateTime=new Date(item.played).toISOString();
+    meta.append(node('span',item.kind==='library'?'Ad-free library':types[item.kind]),date);
+    row.append(title,meta);
+    return row;
+  }
+  async function loadHistory(){
+    if(!historyTarget||!historyDialog.open||expired)return;
+    const request=++requestId;
+    const record=historyTarget;
+    const current=()=>requestId===request&&historyDialog.open&&!expired;
+    try{
+      const data=await getJson('/api/history?account='+record.accountNumber);
+      if(!current())return;
+      const previous=byId('watchRows').dataset.snapshot;
+      const snapshot=JSON.stringify(data.history);
+      if(previous!==snapshot){
+        byId('watchRows').replaceChildren(...data.history.map(historyRow));
+        byId('watchRows').dataset.snapshot=snapshot;
+      }
+      byId('watchMessage').textContent=data.history.length?'':'No shared plays in the last 7 days.';
+      byId('watchMessage').hidden=Boolean(data.history.length);
+    }catch{
+      if(!current())return;
+      byId('watchRows').replaceChildren();
+      byId('watchRows').dataset.snapshot='';
+      byId('watchMessage').hidden=false;
+      byId('watchMessage').textContent='Couldn’t load watch history. Close and reopen to try again.';
+    }
+  }
+  function showHistory(record){
+    historyTarget=record;
+    byId('watchAccount').textContent=[record.name,record.email].filter(Boolean).join(' · ');
+    byId('watchMessage').textContent='Loading shared plays…';
+    byId('watchMessage').hidden=false;
+    historyDialog.showModal();
+    return loadHistory();
+  }
+  byId('watchClose').onclick=()=>historyDialog.close();
+  historyDialog.onclose=()=>{
+    historyTarget=null;requestId++;
+    byId('watchRows').replaceChildren();
+    byId('watchRows').dataset.snapshot='';
+    byId('watchAccount').textContent='';
+  };
   function accountRow(record){
     const tr=node('tr',null);
     const first=node('td',null);
@@ -98,6 +151,12 @@
     avatar.setAttribute('aria-hidden','true');
     const who=node('div',null,'profileText');
     who.append(node('strong',name),node('span',record.email||'No email provided'));
+    const history=node('button','Watch history','historyButton');
+    history.type='button';
+    history.setAttribute('aria-haspopup','dialog');
+    history.setAttribute('aria-label','Watch history for '+(record.email||name));
+    history.onclick=()=>showHistory(record);
+    who.append(history);
     cell.append(avatar,who);first.append(cell);
     const role=node('td',null);
     role.append(node('span',record.isSelf?'Owner':'Visitor',record.isSelf?'roleTag':'roleTag member'));
@@ -165,6 +224,7 @@
     expired=true;
     rows=[];
     byId('people').replaceChildren();
+    if(historyDialog.open)historyDialog.close();
     document.body.hidden=true;
     location.replace('/admin');
   }
@@ -199,8 +259,10 @@
       byId('updated').textContent='Updated '+formatTime.format(now);
       byId('error').hidden=true;
       render();
+      if(historyDialog.open)await loadHistory();
     }catch{
       if(expired)return;
+      if(historyDialog.open)historyDialog.close();
       unavailable=true;
       for(const row of rows)row.videos=[];
       if(now)render();

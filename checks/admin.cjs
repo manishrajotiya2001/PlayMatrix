@@ -9,6 +9,8 @@ const ids=[...html.matchAll(/\bid="([A-Za-z0-9_-]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(ids).size,ids.length);
 class El {
   constructor(tag){this.tag=tag;this.value='';this.textContent='';this.dataset={};this.hidden=false;this.children=[];this.attrs={}}
+  showModal(){this.open=true}
+  close(){this.open=false;this.onclose()}
   append(...nodes){this.children.push(...nodes)}
   replaceChildren(...nodes){this.children=nodes}
   setAttribute(k,v){this.attrs[k]=v}
@@ -22,6 +24,7 @@ for(let i=0;i<13;i++)all.push({
   email:'user'+i+(i%2?'@example.org':'@gmail.com'),isSelf:0,
   firstSeen:now-(i+1)*86400000,lastSeen:now-(i+1)*80000
 });
+all.forEach((u,i)=>u.accountNumber=i+1);
 const wait=()=>new Promise(r=>setImmediate(r));
 const iconsFound=[...html.matchAll(/data-icon="(\w+)"/g)].map(m=>Object.assign(new El('span'),{dataset:{icon:m[1]}}));
 const calls=[];
@@ -38,6 +41,9 @@ const context=vm.createContext({
     assert.equal(options.cache,'no-store');
     if(failure)return {status:failure,ok:false};
     if(path==='/api/seen')return {status:200,ok:true,json:async()=>({uid:owner.uid})};
+    if(path==='/api/history?account=2')return {ok:true,json:async()=>({history:[
+      {kind:'library',id:'id',href:'/library?v=id',played:now,title:'<img>Portrait'}
+    ]})};
     const params=new URL(path,'https://app.example.org').searchParams;
     assert.equal(params.get('live'),'1');
     const offset=Number(params.get('offset'));
@@ -58,6 +64,14 @@ async function run(){
   ui.later.onclick();assert.equal(ui.people.children.length,2);
   ui.gmail.onclick();assert.equal(ui.people.children.length,7);
   assert.equal(ui.people.children[0].children[0].children[0].children[1].children[0].textContent,'<script>Example</script>');
+  await ui.people.children[0].children[0].children[0].children[1].children[2].onclick();
+  assert(ui.watchDialog.open);
+  assert(ui.watchAccount.textContent.includes('user0@gmail.com'));
+  assert.equal(ui.watchRows.children[0].children[0].textContent,'<img>Portrait');
+  assert.equal(ui.watchRows.children[0].children[0].href,'/library?v=id');
+  ui.watchClose.onclick();
+  assert.equal(ui.watchRows.children.length,0);
+  assert.equal(ui.watchAccount.textContent,'');
   ui.query.value='USER12';ui.query.oninput();assert.equal(ui.people.children.length,1);
   ui.query.value='unknown';ui.query.oninput();assert.equal(ui.emptyState.hidden,false);
   ui.resetFilter.onclick();assert.equal(ui.people.children.length,12);

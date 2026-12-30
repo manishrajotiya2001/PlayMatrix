@@ -59,6 +59,7 @@ for(const route of ['/admin','/admin/','/admin.html','/admin?owner=1']){
   assert.match(gate.headers.get('cache-control'),/no-store/);
   const markup=await gate.text();
   assert.match(markup,/signin-with-chatgpt\?return_to=%2Fadmin/);
+  assert.match(markup,/Sign in with Gmail or phone number/);
   assert.doesNotMatch(markup,/admin\.js|playnest-account|owner@example.org/);
   const denied=await read(route,visitor);
   assert.equal(denied.status,403);
@@ -196,6 +197,112 @@ assert.deepEqual(await theirs(),[]);
 assert.deepEqual(await mine(),[]);
 assert.equal(sql.prepare('SELECT count(*) n FROM playnest_live').get().n,0);
 console.log('Live API passed owner-only reads, session binding, validation, opt-out, ordering, expiry and cleanup.');
+// Use a memory-backed bucket with the same ranged-read behavior as R2.
+const bucket=new Map();
+env.BUCKET={
+  async put(key,body){bucket.set(key,Buffer.from(await new Response(body).arrayBuffer()))},
+  async get(key,{range:{offset,length}}){
+    const bytes=bucket.get(key);
+    if(!bytes)return null;
+    return new Response(bytes.subarray(offset,offset+length));
+  },
+  async delete(key){bucket.delete(key)}
+};
+const mp4=process.env.CHECK_MP4?readFileSync(process.env.CHECK_MP4):Buffer.from('0000ftypisom1234567890');
+const upload=(user,body=mp4,headers={})=>read('/api/library',user,{method:'POST',headers:{
+  'content-type':'video/mp4','content-length':String(body.length),'x-playmatrix-library':'1',
+  'x-video-title':encodeURIComponent('A little blue sky ☁'),...headers},body});
+const library=async user=>(await (await read('/api/library',user)).json()).videos;
+assert.equal((await read('/api/library')).status,401);
+assert.match(await (await read('/library')).text(),/return_to=%2Flibrary/);
+assert.match(await (await read('/library',visitor)).text(),/<video id="libraryPlayer" playsinline controls/);
+assert.doesNotMatch(await (await read('/library',visitor)).text(),/<iframe|youtube.com|<script [^>]*https:/);
+assert.equal((await upload(visitor)).status,403);
+assert.equal((await upload(owner,mp4,{'sec-fetch-site':'cross-site'})).status,403);
+assert.equal((await upload(owner,mp4,{'content-type':'text/html'})).status,415);
+assert.equal((await upload(owner,mp4,{'content-length':String(91*1048576)})).status,413);
+assert.equal((await upload(owner,Buffer.from('<script>oops</script>'))).status,415);
+assert.equal(bucket.size,0);
+assert.deepEqual(await library(visitor),[]);
+const uploaded=await upload(owner);
+assert.equal(uploaded.status,201);
+const video=(await uploaded.json()).video;
+assert.equal(video.title,'A little blue sky ☁');
+assert.deepEqual(await library(visitor),[video]);
+const playUrl='/api/library/'+video.id;
+assert.match(await (await read('/library?v='+video.id)).text(),new RegExp('return_to=%2Flibrary%3Fv%3D'+video.id));
+assert.equal((await read(playUrl)).status,401);
+assert.equal((await read(playUrl,visitor,{headers:{'sec-fetch-site':'cross-site'}})).status,403);
+const videoHead=await read(playUrl,visitor,{method:'HEAD'});
+assert.equal(videoHead.status,200);
+assert.equal(videoHead.headers.get('content-length'),String(mp4.length));
+assert.equal(videoHead.headers.get('content-type'),'video/mp4');
+assert.equal(videoHead.headers.get('accept-ranges'),'bytes');
+assert.equal(videoHead.body,null);
+const full=await read(playUrl,visitor);
+assert.equal(full.status,200);
+assert.deepEqual(Buffer.from(await full.arrayBuffer()),mp4);
+for(const [range,start,end] of [['bytes=0-1',0,1],['bytes=3-9',3,9],['bytes=10-',10,mp4.length-1],['bytes=-6',mp4.length-6,mp4.length-1]]){
+  const result=await read(playUrl,visitor,{headers:{range}});
+  assert.equal(result.status,206);
+  assert.equal(result.headers.get('content-range'),'bytes '+start+'-'+end+'/'+mp4.length);
+  assert.deepEqual(Buffer.from(await result.arrayBuffer()),mp4.subarray(start,end+1));
+}
+for(const range of ['bytes=999999999-','bytes=2-1','bytes=-0','bytes=0-1,3-4'])
+  assert.equal((await read(playUrl,visitor,{headers:{range}})).status,416);
+const accountNo=(await liveList()).find(r=>!r.isSelf).accountNumber;
+const ownerNo=(await liveList()).find(r=>r.isSelf).accountNumber;
+const historyPath='/api/history?account=';
+const history=async(account=accountNo)=>(await (await read(historyPath+account,owner)).json()).history;
+const played={id:video.id,kind:'library',state:'playing',title:'wrong'};
+function share(user,video,extra={},method='POST',headers={}){
+  return read('/api/history',user,{method,headers:{'content-type':'application/json','x-playmatrix-history':'1',...headers},
+    body:JSON.stringify({uid:user.uid,video,consent:true,...extra})});
+}
+assert.deepEqual(await history(),[]);
+assert.equal((await read(historyPath+accountNo)).status,401);
+assert.equal((await read(historyPath+accountNo,visitor)).status,403);
+assert.equal((await read(historyPath+ownerNo,visitor)).status,403);
+assert.equal((await read(historyPath+'bad',owner)).status,400);
+assert.equal((await share(visitor,played,{consent:false})).status,403);
+assert.equal((await share(visitor,played,{uid:owner.uid})).status,403);
+assert.equal((await share(visitor,played,{},'POST',{'sec-fetch-site':'cross-site'})).status,403);
+assert.equal((await share(visitor,played,{},'POST',{'x-playmatrix-history':''})).status,403);
+for(const bad of [ig,{...ig,state:'playing'},{...yt,state:'paused'},{...yt,state:'open'},{...yt,id:'//test.com/'},{...played,id:'invalid'}]){
+  assert.equal((await share(visitor,bad)).status,400);
+}
+assert.deepEqual(await history(),[]);
+assert.equal((await share(visitor,played)).status,200);
+assert.deepEqual(await history(),[{id:video.id,title:video.title,kind:'library',played:time,href:'/library?v='+video.id}]);
+assert.equal((await share(owner,yt)).status,200);
+time+=200;
+await share(visitor,{...yt,href:'https://wrong.test'});
+time+=200;
+await share(visitor,yt);
+assert.equal((await history()).length,2);
+assert.equal((await history())[0].href,'https://www.youtube.com/shorts/'+yt.id);
+assert.equal((await history())[0].played,time);
+const remove={method:'DELETE',headers:{'x-playmatrix-library':'1'}};
+assert.equal((await read(playUrl,visitor,remove)).status,403);
+assert.equal((await read(playUrl,owner,remove)).status,200);
+assert.equal(bucket.size,0);
+assert.equal((await read(playUrl,visitor)).status,404);
+assert.equal((await share(visitor,played)).status,404);
+assert.equal((await history()).length,1);
+assert.equal((await share(visitor,undefined,{uid:owner.uid},'DELETE')).status,403);
+assert.equal((await share(visitor,undefined,{},'DELETE')).status,200);
+assert.deepEqual(await history(),[]);
+assert.equal((await history(ownerNo)).length,1);
+for(let i=0;i<104;i++){
+  time+=10;
+  await share(visitor,{...yt,id:String(i).padStart(11,'0')});
+}
+assert.equal((await history()).length,100);
+assert.equal(sql.prepare('SELECT COUNT(*) n FROM playmatrix_history WHERE user_id=?').get(visitor.uid).n,100);
+time+=7*86400000;
+assert.deepEqual(await history(),[]);
+assert.equal(sql.prepare('SELECT COUNT(*) n FROM playmatrix_history').get().n,0);
+console.log('Library permissions, upload, playback, ranges, removal, owner history, consent, limits, deletion and expiry passed.');
 for(let i=0;i<100;i++)await read('/api/seen',{uid:'guest'+i,email:'g'+i+'@example.org'},options);
 const first=await (await read('/api/accounts',owner)).json();
 assert.equal(first.accounts.length,100);
