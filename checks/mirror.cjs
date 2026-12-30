@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const m=require('../dist/mirrors.js');
+const m=require('../client/mirrors.js');
 
 function scenario(mode){
   const elem={name:'stage'};

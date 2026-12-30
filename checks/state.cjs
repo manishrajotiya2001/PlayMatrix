@@ -1,6 +1,6 @@
 // Browser-independent state and element construction smoke test.
 const fs=require('node:fs'), vm=require('node:vm'), assert=require('node:assert/strict');
-const read=name=>fs.readFileSync(__dirname+'/../dist/'+name,'utf8');
+const read=name=>fs.readFileSync(__dirname+'/../client/'+name,'utf8');
 const html=read('index.html');
 const nodes=new Map();
 class Element {

@@ -5,16 +5,19 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0e1012">
   <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="playnest-account" content="__PLAYNEST_ACCOUNT__">
   <title>Playnest — Video player</title>
   <meta name="description" content="Open YouTube Shorts and Instagram Reels in tabs or a multi-video grid. Save favorites and share the original links.">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="preload" as="font" type="font/woff" href="assets/DMSans_700Bold.woff" crossorigin>
   <link rel="preload" as="font" type="font/woff" href="assets/DMSans_400Regular.woff" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="account.css">
   <script defer src="icons.js"></script>
   <script defer src="media.js"></script>
   <script defer src="mirrors.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="account.js"></script>
 </head>
 <body>
   <header>
@@ -26,13 +29,17 @@
         <a href="#history" data-page="history"><span data-icon="History"></span>History</a>
       </nav>
       <div class="tools">
-        <button type="button" id="help"><span data-icon="CircleHelp"></span>How views work</button>
+        <button type="button" id="help" aria-label="How views work" title="How views work"><span data-icon="CircleHelp"></span><span class="helpText">How views work</span></button>
         <span class="rule"></span>
         <button type="button" class="round" id="theme" aria-label="Switch to light mode" title="Switch to light mode"><span data-icon="Sun"></span></button>
+        <button type="button" id="accountButton" aria-haspopup="dialog" aria-controls="accountPanel" hidden>
+          <span class="accountAvatar" id="myInitials" aria-hidden="true"></span><span id="accountButtonText">Account</span>
+        </button>
       </div>
     </div>
   </header>
   <main class="wrap">
+    <p id="activityNotice" hidden>The owner can see your name, email and first and last visit times. Your video history stays in this browser.</p>
     <form id="add" autocomplete="off" novalidate>
       <div class="linkField">
         <span id="detected" data-icon="Link2"></span>
@@ -88,6 +95,43 @@
   </main>
   <div id="menu" role="group" aria-label="Actions" hidden></div>
   <dialog id="popup" aria-labelledby="dialogTitle"></dialog>
+  <dialog id="accountPanel" aria-labelledby="accountTitle">
+    <div class="dialogHead">
+      <h2 id="accountTitle">My account</h2>
+      <button class="round" type="button" id="accountClose" aria-label="Close accounts"><span data-icon="X"></span></button>
+    </div>
+    <div class="identityBar">
+      <span id="profileInitials" class="accountAvatar" aria-hidden="true"></span>
+      <div class="profileText"><strong id="profileName"></strong><span id="profileEmail"></span></div>
+      <a class="button secondary" href="/signout-with-chatgpt?return_to=%2F" target="_top">Sign out</a>
+    </div>
+    <p id="activityWarning" role="status" hidden>Playnest couldn’t update your visit time. It will try again shortly.</p>
+    <section id="accountDirectory" hidden aria-label="Owner access">
+      <div class="directoryIntro">
+        <p>Only you can see who has opened Playnest while signed in.</p>
+        <button class="round" type="button" id="refreshAccounts" aria-label="Refresh accounts" title="Refresh accounts"><span data-icon="RotateCcw"></span></button>
+      </div>
+      <div class="directoryTools">
+        <label class="accountSearch">
+          <span data-icon="Search"></span>
+          <input type="search" id="findAccount" placeholder="Search name or email" aria-label="Search name or email" autocomplete="off">
+        </label>
+        <div class="filters" role="group" aria-label="Email provider">
+          <button type="button" id="allAccounts" aria-pressed="true">All</button>
+          <button type="button" id="gmailAccounts" aria-pressed="false">Gmail</button>
+        </div>
+      </div>
+      <div id="directorySummary" role="status" aria-live="polite"></div>
+      <div id="directoryRows"></div>
+      <button class="secondary" type="button" id="moreAccounts" hidden>Load more</button>
+      <p class="directoryHint">Times are shown in your time zone. “Recent” means Playnest was visible in the last two minutes. Visits are recorded from this update onward.</p>
+    </section>
+    <details class="loginHelp">
+      <summary>How do I use Gmail?</summary>
+      <p>Playnest uses ChatGPT sign-in. To switch accounts, sign out and choose <strong>Continue with Google</strong> on the ChatGPT login screen. Choose the Gmail account that has access to Playnest.</p>
+      <p>The Gmail filter matches email addresses. Playnest does not read your inbox or see how you authenticated.</p>
+    </details>
+  </dialog>
   <div id="toast" role="status" aria-live="polite" hidden></div>
   <noscript>Enable JavaScript to use the video player.</noscript>
 </body>

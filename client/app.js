@@ -15,9 +15,28 @@ const starter = [
   ['https://www.instagram.com/reel/DClQcIboJDr/','Northern Lights','@wanderwithsky','lights'],
   ['https://www.youtube.com/watch?v=2ihYj82mREE','Iceland From Above','Dreamfast','iceland','VAST – Cinematic Drone Flight in Iceland']
 ].map(([url,title,creator,cover,heading])=>({...Media.parse(url),title,creator,cover,heading}));
-const storageKey='playnest-v1';
+const activeAccount=(()=>{
+  try{
+    const raw=document.querySelector('meta[name=playnest-account]')?.content;
+    if(!raw || raw.startsWith('__'))return null;
+    return JSON.parse(decodeURIComponent(raw));
+  }catch{return null}
+})();
+const storageKey=activeAccount?'playnest-v2:'+activeAccount.uid:'playnest-v1';
 let data;
-try { data=JSON.parse(localStorage.getItem(storageKey)) } catch {}
+try {
+  data=JSON.parse(localStorage.getItem(storageKey));
+  // The previous version was owner-only. Preserve that browser's library
+  // for the owner while keeping new accounts in separate namespaces.
+  if(!data && activeAccount?.owner){
+    const original=localStorage.getItem('playnest-v1');
+    if(original){
+      data=JSON.parse(original);
+      localStorage.setItem(storageKey,original);
+      localStorage.removeItem('playnest-v1');
+    }
+  }
+} catch {}
 function restore(list) {
   if(!Array.isArray(list)) return [];
   return list.flatMap(value=>{

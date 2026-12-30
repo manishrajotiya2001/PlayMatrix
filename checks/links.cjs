@@ -1,4 +1,4 @@
-const {parse,embed} = require('../dist/media.js');
+const {parse,embed} = require('../client/media.js');
 const assert = require('node:assert/strict');
 const yt='fyOVKyaKJq4', ig='C3XrIkehuO2';
 const valid = [

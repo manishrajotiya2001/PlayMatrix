@@ -1,0 +1,83 @@
+#accountButton{display:flex;align-items:center;padding:4px 11px 4px 4px;border-radius:44px;background:var(--raised);color:var(--text);font-size:.92rem;letter-spacing:-.015em;border:1px solid var(--edge);gap:8px}
+#accountButton:hover{background:var(--hover)}
+.accountAvatar{display:inline-grid;place-items:center;flex:none;width:34px;height:34px;color:#0a3928;font-size:.875rem;font-weight:700;line-height:1;border-radius:50%;background:#8eeac3;letter-spacing:-.02em}
+.tools{gap:16px}
+#activityNotice,#activityWarning{color:var(--sub);font-size:.92rem;margin-bottom:18px}
+#activityWarning{color:var(--error);margin-block:14px}
+#accountPanel{width:min(94vw,770px);max-width:none;max-height:90dvh}
+#accountPanel:has(#accountDirectory[hidden]){width:min(94vw,520px)}
+#accountPanel .dialogHead{margin-bottom:20px}
+#accountPanel .dialogHead h2{font-size:1.6rem}
+.identityBar,.userMain,.directoryIntro,.directoryTools,.accountSearch,.filters{display:flex;align-items:center}
+.identityBar{gap:13px;background:var(--raised);padding:15px;border-radius:14px}
+.identityBar .accountAvatar{width:44px;height:44px;font-size:1rem}
+.profileText{min-width:0;flex:1;display:grid;gap:2px;line-height:1.38;overflow-wrap:anywhere}
+.profileText strong{font-size:1.025rem;letter-spacing:-.018em}
+.profileText>span{color:var(--sub);font-size:.92rem}
+.identityBar .button{background:var(--bar);min-height:37px;border-color:var(--edge)}
+.identityBar .button:hover{background:var(--panel)}
+.directoryIntro{gap:16px;margin:18px 0 14px;justify-content:space-between}
+.directoryIntro p{margin:0;font-size:.985rem}
+#refreshAccounts{width:34px;height:34px;flex:none}
+#refreshAccounts .icon{width:18px}
+.directoryTools{gap:12px}
+.accountSearch{gap:9px;border-radius:11px;background:var(--bg);border:1px solid var(--edge);min-height:44px;padding:7px 12px;flex:1;min-width:0;color:var(--sub)}
+.accountSearch:focus-within{border-color:var(--accent)}
+.accountSearch .icon{width:18px}
+.accountSearch input{width:100%;outline:none;color:var(--text)}
+.filters{border:1px solid var(--edge);background:var(--raised);border-radius:11px;padding:3px;gap:4px}
+.filters button{font-size:.915rem;color:var(--sub);padding:8px 16px;min-height:36px;border-radius:8px}
+.filters button[aria-pressed=true]{color:var(--accent);background:var(--accent-bg)}
+.filters button:hover{color:var(--text)}
+#directorySummary{font-size:.9rem;color:var(--sub);margin-block:18px 9px}
+#directoryRows{border-block:1px solid var(--line)}
+.userRow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;padding-block:16px}
+.userRow+.userRow{border-top:1px solid var(--line)}
+.userMain{gap:11px}
+.userMain .accountAvatar{background:var(--hover);color:var(--text)}
+.userMain .profileText strong{font-size:1rem}
+.userMain .profileText>span{font-size:.91rem}
+.selfTag,.recentTag{display:inline-block;vertical-align:middle;color:var(--accent);font-weight:700;font-size:.775rem;letter-spacing:0;padding:2px 7px;border-radius:6px;background:var(--accent-bg);margin-left:7px}
+.when{display:grid;gap:4px}
+.when>span{font-size:.845rem;color:var(--sub)}
+.when time{font-size:.9rem}
+#moreAccounts{margin:14px auto 0;display:flex}
+#accountPanel .directoryHint,.smallNote{font-size:.89rem;color:var(--sub);margin:15px 0 0}
+.noMatches{text-align:center;padding:24px 0}
+.loginHelp{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
+.loginHelp summary{cursor:pointer;color:var(--accent);font-weight:700;font-size:.96rem}
+.loginHelp p{font-size:.94rem;margin-top:12px}
+.login{display:grid;place-items:center;padding:4vw}
+.login main{max-width:460px;background:var(--panel);border:1px solid var(--line);padding:clamp(22px,4vw,34px);border-radius:20px}
+.login h1{font-size:1.68rem;margin:28px 0 12px}
+.login p{line-height:1.56;color:var(--sub)}
+.login .primary{margin:20px 0 4px;width:100%}
+@media(max-width:1240px){.tools{gap:14px}.rule{display:none}#help .helpText{display:none}#help{width:2rem;height:2rem}#help .icon{width:21px;height:21px}}
+@media(max-width:960px){.tools{gap:13px}}
+@media(max-width:650px){
+  #accountPanel{padding:20px}
+  #accountPanel .dialogHead h2{font-size:1.35rem}
+  .identityBar{padding:12px;gap:10px;flex-wrap:wrap}
+  .identityBar .accountAvatar{width:34px;height:34px;font-size:.82rem}
+  .identityBar .button{padding:0 10px}
+  .userRow{grid-template-columns:1fr 1fr;gap:12px 18px}
+  .userMain{grid-column:1/-1}
+  .when time{font-size:.86rem}
+  .directoryTools{gap:8px}
+  .filters button{padding-inline:12px}
+}
+@media(max-width:480px){
+  .tools{gap:10px}
+  #accountButton{padding:2px}#accountButtonText{display:none}
+  .accountAvatar{width:31px;height:31px}
+  .identityBar>.accountAvatar{display:none}
+  .identityBar .profileText>span{font-size:.86rem}
+  .directoryTools{flex-wrap:wrap}.accountSearch{flex-basis:100%}
+  .when>span{font-size:.8rem}
+  .selfTag,.recentTag{font-size:.75rem}
+}
+@media(max-width:360px){
+  .tools{gap:6px}
+  .identityBar .button{padding-inline:7px}
+  .userRow{gap:12px}
+}

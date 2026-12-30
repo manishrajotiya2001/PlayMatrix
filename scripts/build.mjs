@@ -1,0 +1,30 @@
+import {readFile, readdir, mkdir, writeFile, copyFile} from 'node:fs/promises';
+import {extname} from 'node:path';
+const formats={
+  '.html':'text/html; charset=utf-8',
+  '.css':'text/css; charset=utf-8',
+  '.js':'text/javascript; charset=utf-8',
+  '.txt':'text/plain; charset=utf-8',
+  '.woff':'font/woff',
+  '.webp':'image/webp',
+  '.svg':'image/svg+xml',
+};
+const files={};
+async function collect(dir){
+  for(const ent of await readdir('client'+dir,{withFileTypes:true})){
+    const url=dir+'/'+ent.name;
+    if(ent.isDirectory()){await collect(url);continue}
+    const ext=extname(url);
+    if(!formats[ext]||!ent.isFile())throw Error('Unexpected asset '+url);
+    const binary=ext==='.webp'||ext==='.woff';
+    files[url]={type:formats[ext],binary,body:await readFile('client'+url,binary?'base64':'utf8')};
+  }
+}
+await collect('');
+if(!files['/index.html'].body.includes('__PLAYNEST_ACCOUNT__'))throw new Error('Missing identity placeholder');
+const main=await readFile('server/index.mjs','utf8');
+await mkdir('dist/server',{recursive:true});
+await mkdir('dist/.openai',{recursive:true});
+await copyFile('.openai/hosting.json','dist/.openai/hosting.json');
+await writeFile('dist/server/index.js','const assets = '+JSON.stringify(files)+';\n'+main);
+console.log('Bundled '+Object.keys(files).length+' application assets into the Worker.');

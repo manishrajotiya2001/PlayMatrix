@@ -1,0 +1,91 @@
+// Identity comes from Sites' authenticated request headers at the hosting boundary.
+// Do not take account, role, or timestamps from form fields, queries, or JSON.
+function getChatGPTUser(request,env) {
+  const h=request.headers;
+  const uid=h.get('oai-authenticated-user-id')?.trim();
+  const email=h.get('oai-authenticated-user-email')?.trim();
+  if(!uid || !email)return null;
+  const raw=h.get('oai-authenticated-user-full-name');
+  let name=null;
+  if(raw && h.get('oai-authenticated-user-full-name-encoding')==='percent-encoded-utf-8'){
+    try{name=decodeURIComponent(raw).trim().slice(0,200)||null}catch{}
+  }
+  const ownerEmail=env.PLAYNEST_OWNER_EMAIL?.trim().toLowerCase();
+  return {uid,email,name,owner:Boolean(ownerEmail && ownerEmail===email.toLowerCase())};
+}
+const privateHeaders={
+  'cache-control':'private, no-store, max-age=0',
+  'referrer-policy':'strict-origin-when-cross-origin',
+  'x-content-type-options':'nosniff'
+};
+function json(data,status=200){
+  return Response.json(data,{status,headers:privateHeaders});
+}
+function html(markup,head=false,status=200){
+  return new Response(head?null:markup,{status,headers:{...privateHeaders,'content-type':'text/html; charset=utf-8'}});
+}
+const loginPage='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in to Playnest</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/account.css"></head><body class="login"><main><div class="brand"><img src="/assets/logo.svg" width="38" alt="">Playnest</div><h1>Sign in to Playnest</h1><p>To use your Gmail address, choose <strong>Continue with Google</strong> on the ChatGPT login screen and select the account that has access.</p><a class="button primary" target="_top" href="/signin-with-chatgpt?return_to=%2F">Sign in with ChatGPT</a><p class="smallNote">The owner can see your name, email and first and last visit times. Saved videos and watch history stay in this browser.</p></main></body></html>';
+
+async function recordActivity(db,user,now){
+  await db.prepare(
+    'INSERT INTO playnest_accounts (user_id,email,full_name,first_seen,last_seen) VALUES (?,?,?,?,?) '+
+    'ON CONFLICT(user_id) DO UPDATE SET email=excluded.email, '+
+    'full_name=COALESCE(excluded.full_name,playnest_accounts.full_name), last_seen=excluded.last_seen '+
+    'WHERE excluded.last_seen>=playnest_accounts.last_seen AND '+
+    '(excluded.last_seen-playnest_accounts.last_seen>=30000 OR excluded.email<>playnest_accounts.email '+
+    'OR excluded.full_name IS NOT playnest_accounts.full_name)'
+  ).bind(user.uid,user.email,user.name,now,now).run();
+}
+async function api(request,env,user,url) {
+  if(!user)return json({error:'Sign in to Playnest.'},401);
+  const fetchSite=request.headers.get('sec-fetch-site');
+  if(fetchSite && fetchSite!=='same-origin' && fetchSite!=='none')return json({error:'Forbidden'},403);
+  if(url.pathname==='/api/seen'){
+    if(request.method!=='POST')return json({error:'Method not allowed'},405);
+    if(request.headers.get('x-playnest-visit')!=='1')return json({error:'Forbidden'},403);
+    await recordActivity(env.DB,user,Date.now());
+    return json({ok:true,uid:user.uid});
+  }
+  if(url.pathname==='/api/accounts'){
+    if(!user.owner)return json({error:'Owner access required.'},403);
+    if(request.method!=='GET')return json({error:'Method not allowed'},405);
+    const offset=Number(url.searchParams.get('offset')||0);
+    if(!Number.isSafeInteger(offset)||offset<0||offset>1000000)return json({error:'Invalid offset'},400);
+    const result=await env.DB.prepare(
+      'SELECT email,full_name AS name,first_seen AS firstSeen,last_seen AS lastSeen,'+
+      'user_id = ? AS isSelf FROM playnest_accounts ORDER BY last_seen DESC, user_id LIMIT 101 OFFSET ?'
+    ).bind(user.uid,offset).all();
+    return json({accounts:result.results.slice(0,100),next:result.results.length>100?offset+100:null,now:Date.now()});
+  }
+  return json({error:'Not found'},404);
+}
+export default {
+  async fetch(request,env){
+    const url=new URL(request.url);
+    const path=url.pathname;
+    const user=getChatGPTUser(request,env);
+    if(path.startsWith('/api/')){
+      try{return await api(request,env,user,url)}
+      catch{return json({error:'Account activity is temporarily unavailable.'},503)}
+    }
+    const head=request.method==='HEAD';
+    if(!head && request.method!=='GET')return new Response(null,{status:405,headers:{allow:'GET, HEAD'}});
+    if(['/', '/index.html', '/accounts'].includes(path)){
+      if(!user)return html(loginPage,head);
+      if(path==='/accounts' && !user.owner)return html('<h1>Owner access required</h1><a href="/">Go to Playnest</a>',head,403);
+      let recorded=false;
+      if(!head){
+        try{await recordActivity(env.DB,user,Date.now());recorded=true}catch{}
+      }
+      const data=encodeURIComponent(JSON.stringify({...user,recorded}));
+      return html(assets['/index.html'].body.replace('__PLAYNEST_ACCOUNT__',data),head);
+    }
+    const file=Object.hasOwn(assets,path)?assets[path]:null;
+    if(!file)return new Response('Not found',{status:404,headers:privateHeaders});
+    const body=head?null:(file.binary?Uint8Array.from(atob(file.body),c=>c.charCodeAt(0)):file.body);
+    return new Response(body,{headers:{
+      'content-type':file.type,'x-content-type-options':'nosniff',
+      'cache-control':file.binary?'private, max-age=86400':'private, no-cache'
+    }});
+  }
+};
