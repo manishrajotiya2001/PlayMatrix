@@ -1,0 +1,134 @@
+// Browser-independent state and element construction smoke test.
+const fs=require('node:fs'), vm=require('node:vm'), assert=require('node:assert/strict');
+const read=name=>fs.readFileSync(__dirname+'/../dist/'+name,'utf8');
+const html=read('index.html');
+const nodes=new Map();
+class Element {
+  constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.style={};this.value='';this.dataset={};this.classList={add(){},remove(){},toggle(){}};this.bySelector={}}
+  set innerHTML(markup){
+    this.content=markup;
+    this.children=markup.length?[new Element('content'),new Element('content')]:[];
+    for(const m of markup.matchAll(/<([A-Za-z0-9]+)[^>]* id="(\w+)"/g))nodes.set(m[2],new Element(m[1]));
+  }
+  get innerHTML(){return this.content||''}
+  setAttribute(name,val){this.attrs[name]=val}
+  removeAttribute(name){delete this.attrs[name]}
+  replaceChildren(...kids){this.children=kids}
+  append(...kids){for(const el of kids)el.parent=this;this.children.push(...kids)}
+  remove(){this.parent.children=this.parent.children.filter(k=>k!==this)}
+  get firstElementChild(){return this.children[0]}
+  get lastElementChild(){return this.children.at(-1)}
+  get childElementCount(){return this.children.length}
+  focus(){} select(){} close(){} showModal(){}
+  querySelectorAll(sel){
+    return this.children.flatMap(n=>[...(n.className===sel.slice(1)?[n]:[]),...n.querySelectorAll(sel)]);
+  }
+  querySelector(sel){return this.querySelectorAll(sel)[0] || (this.bySelector[sel]??=new Element(sel))}
+  closest(sel){return this.querySelector(sel)}
+  getBoundingClientRect(){return {top:0,left:0,width:0,bottom:0,right:0}}
+  insertAdjacentHTML(_,content){this.innerHTML+=content}
+}
+const base=new Element('html');base.innerHTML=html;
+const get=id=>{assert.ok(nodes.has(id),'Missing element '+id);return nodes.get(id)};
+let local='';
+const context=vm.createContext({
+  console,URL,URLSearchParams,innerWidth:1280,innerHeight:800,
+  document:{getElementById:id=>nodes.get(id)||null,createElement:t=>new Element(t),documentElement:base,querySelector:sel=>base.querySelector(sel),querySelectorAll:()=>[],addEventListener(){}},
+  window:{scrollTo(){},addEventListener(){}},location:{hash:''},navigator:{},Image:class extends Element{},
+  localStorage:{getItem:()=>local,setItem:(_,str)=>{local=str}},matchMedia:()=>({matches:false}),
+  setTimeout(){},clearTimeout(){},fetch:async()=>({ok:false}),AbortSignal
+});
+const run=s=>vm.runInContext(s,context);
+run(read('icons.js'));run(read('media.js'));run(read('app.js'));
+const count=()=>run('queue.length');
+const add=link=>{get('url').value=link;get('add').onsubmit({preventDefault(){}})};
+assert.equal(count(),5);
+assert.match(get('stage').innerHTML,/alps.webp/);
+assert.equal(run('historyList.length'),0);
+assert.equal(get('queueList').children.length,5);
+assert.equal(get('previous').disabled,true);
+get('stage').querySelector('.poster').onclick();
+assert.match(get('stage').children.at(-1).src,/youtube.com\/embed\/fyOVKyaKJq4/);
+get('next').onclick();
+assert.match(get('stage').children.at(-1).src,/instagram.com\/reel\/C3XrIkehuO2\/embed/);
+get('saveVideo').onclick();
+assert.equal(run('saved.length'),1);
+get('share').onclick();
+assert.equal(get('shareLink').value,'https://www.instagram.com/reel/C3XrIkehuO2/');
+run("location.hash='#saved';navigate()");
+assert.equal(get('player').hidden,true);
+assert.equal(get('stage').children.length,0);
+run("location.hash='#player';navigate()");
+add('https://example.com/invalid');
+assert.equal(get('inputError').hidden,false);
+assert.equal(count(),5);
+add('https://youtu.be/M7lc1UVf-VE?t=32s');
+assert.equal(count(),1);
+assert.match(get('stage').children.at(-1).src,/\/embed\/M7lc1UVf-VE\?playsinline=1&start=32$/);
+add('https://www.youtube.com/watch?v=M7lc1UVf-VE&t=12');
+assert.equal(count(),1);
+assert.match(get('stage').children.at(-1).src,/start=12$/);
+add('https://www.instagram.com/reel/DClQcIboJDr/?igsh=sample');
+assert.equal(count(),2);
+run("rename(current)");get('newTitle').value='<script>test</script>';get('nameForm').onsubmit({preventDefault(){}});
+assert.match(get('now').innerHTML,/&lt;script&gt;/);
+run('move(0,1)');
+assert.equal(run('queue[0].id'),'M7lc1UVf-VE');
+run('removeItem(current)');
+assert.equal(count(),1);
+assert.equal(run('restore(JSON.parse(localStorage.getItem()).queue).length'),1);
+run("confirmClear('queue')");get('confirm').onclick();
+assert.equal(count(),0);
+assert.equal(run('saved.length'),1);
+run('restoreSamples()');
+assert.equal(count(),5);
+run("location.hash='#history';navigate()");
+assert.equal(run('historyList.length'),4);
+get('clearHistory').onclick();get('confirm').onclick();
+assert.equal(run('historyList.length'),0);
+assert.equal(run('saved.length'),1);
+get('theme').onclick();assert.equal(base.dataset.theme,'light');
+console.log('Player state, history, share, bookmarks, navigation, editing and queue checks passed.');
+
+run("location.hash='#player'; navigate(); confirmClear('queue')");get('confirm').onclick();
+const one='https://www.youtube.com/shorts/M7lc1UVf-VE?si=abc';
+const two='https://www.instagram.com/reel/C3XrIkehuO2/';
+const three='https://instagram.com/reel/DClQcIboJDr/';
+const four='https://www.youtube.com/watch?v=fyOVKyaKJq4';
+const five='https://www.youtube.com/watch?v=2ihYj82mREE';
+add(one+'\nincorrect');
+assert.equal(count(),0);
+add([one,two,three,one].join('\n'));
+assert.equal(count(),3);
+assert.equal(run('multi'),true);
+assert.equal(get('stage').children.length,0);
+const panes=()=>get('wall').querySelectorAll('.pane');
+assert.equal(panes().length,3);
+const urls=()=>panes().map(node=>node.children[1].children[0].src);
+assert.equal(new Set(urls()).size,3);
+assert.match(urls()[0], /youtube.com\/embed\/M7lc1UVf-VE/);
+assert.match(urls()[1], /instagram.com\/reel\/C3XrIkehuO2\/embed/);
+const prior=panes()[0];
+run('select(queue[1],false)');
+assert.equal(prior,panes()[0]);
+get('layout').onclick();
+assert.equal(panes().length,0);
+assert.match(get('stage').children.at(-1).src,/instagram.com/);
+get('layout').onclick();
+assert.equal(panes().length,3);
+run('removeItem(current)');
+assert.equal(count(),2);
+assert.equal(panes().length,2);
+run('removeItem(current)');
+assert.equal(count(),1);
+assert.equal(run('multi'),false);
+add([one,two,three,four,five].join(', '));
+assert.equal(count(),5);
+assert.equal(panes().length,4);
+get('wall').querySelector('.pager').lastElementChild.onclick();
+assert.equal(panes().length,1);
+assert.equal(get('wall').querySelector('.pager').lastElementChild.disabled,true);
+get('wall').querySelector('.pager').firstElementChild.onclick();
+assert.equal(panes().length,4);
+assert.equal(run('JSON.parse(localStorage.getItem()).multi'),true);
+console.log('Batch validation, mixed Shorts and Reels, duplicate handling, layout switching, tab closing and group navigation passed.');

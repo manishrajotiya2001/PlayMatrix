@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0e1012">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Playnest — Video player</title>
+  <meta name="description" content="Open YouTube Shorts and Instagram Reels in tabs or a multi-video grid. Save favorites and share the original links.">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="preload" as="font" type="font/woff" href="assets/DMSans_700Bold.woff" crossorigin>
+  <link rel="preload" as="font" type="font/woff" href="assets/DMSans_400Regular.woff" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="icons.js"></script>
+  <script defer src="media.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a href="#player" id="home" class="brand"><img alt="" src="assets/logo.svg" width="38" height="38">Playnest</a>
+      <nav aria-label="Main navigation">
+        <a href="#player" aria-current="page" data-page="player"><span data-icon="MonitorPlay"></span>Player</a>
+        <a href="#saved" data-page="saved"><span data-icon="Bookmark"></span>Saved</a>
+        <a href="#history" data-page="history"><span data-icon="History"></span>History</a>
+      </nav>
+      <div class="tools">
+        <button type="button" id="help"><span data-icon="CircleHelp"></span>How views work</button>
+        <span class="rule"></span>
+        <button type="button" class="round" id="theme" aria-label="Switch to light mode" title="Switch to light mode"><span data-icon="Sun"></span></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <form id="add" autocomplete="off" novalidate>
+      <div class="linkField">
+        <span id="detected" data-icon="Link2"></span>
+        <textarea id="url" rows="1" name="video" inputmode="url" aria-label="YouTube or Instagram links, one per line" aria-describedby="inputError" maxlength="48000" placeholder="Paste YouTube Shorts or Instagram Reels links" spellcheck="false" autocapitalize="off"></textarea>
+        <button type="button" id="paste" class="small"><span data-icon="Clipboard"></span>Paste</button>
+        <button type="button" id="reset" class="round" aria-label="Clear link" hidden><span data-icon="X"></span></button>
+      </div>
+      <button class="primary" type="submit" aria-label="Open tabs"><span data-icon="Plus"></span><span>Open<span class="wide"> tabs</span></span></button>
+      <p id="inputError" role="alert" hidden></p>
+    </form>
+    <section id="player" aria-label="Video player">
+      <article id="viewing">
+        <div id="stage" class="stage"></div>
+        <div id="now"></div>
+        <section id="wall" aria-label="Grid of video players" hidden></section>
+      </article>
+      <aside id="queue" aria-labelledby="queueTitle">
+        <div class="qhead">
+          <span data-icon="PanelsTopLeft"></span><h2 id="queueTitle">Video tabs</h2><span id="count">0</span>
+          <div class="qcontrols">
+            <button id="layout" type="button" class="small"><span data-icon="LayoutGrid"></span>Grid view</button>
+            <button class="round" id="previous" aria-label="Previous video" title="Previous video"><span data-icon="SkipBack"></span></button>
+            <button class="round" id="next" aria-label="Next video" title="Next video"><span data-icon="SkipForward"></span></button>
+            <button class="round" id="queueOptions" aria-label="Tab options" aria-expanded="false" title="Tab options"><span data-icon="Ellipsis"></span></button>
+          </div>
+        </div>
+        <div id="queueList" role="group" aria-label="Open video tabs"></div>
+      </aside>
+    </section>
+    <section id="collection" aria-label="Video collection" hidden></section>
+    <p id="storageWarning" hidden>Browser storage is unavailable. Changes will last until you close or reload this page.</p>
+  </main>
+  <div id="menu" role="group" aria-label="Actions" hidden></div>
+  <dialog id="popup" aria-labelledby="dialogTitle"></dialog>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <noscript>Enable JavaScript to use the video player.</noscript>
+</body>
+</html>
