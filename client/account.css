@@ -81,3 +81,21 @@
   .identityBar .button{padding-inline:7px}
   .userRow{gap:12px}
 }
+#openAdmin{margin-top:17px;color:var(--accent);background:var(--accent-bg);border-color:var(--active);font-weight:700}
+#openAdmin:hover{border-color:var(--accent)}
+#adminLink{color:var(--accent)}
+@media(min-width:841px) and (max-width:1340px){
+  .bar:has(#adminLink:not([hidden])) .rule,.bar:has(#adminLink:not([hidden])) .helpText{display:none}
+  .bar:has(#adminLink:not([hidden])) nav{gap:1.5rem}
+}
+@media(min-width:841px) and (max-width:970px){
+  .bar:has(#adminLink:not([hidden])) #accountButtonText{display:none}
+  .bar:has(#adminLink:not([hidden])) #accountButton{padding:3px}
+}
+@media(max-width:650px){
+  nav:has(#adminLink:not([hidden])){justify-content:space-between;gap:6px;padding:0}
+  nav:has(#adminLink:not([hidden])) a{gap:5px;font-size:.9rem}
+}
+@media(max-width:415px){
+  nav:has(#adminLink:not([hidden])) [data-icon]{display:none}
+}

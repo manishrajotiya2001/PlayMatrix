@@ -41,6 +41,23 @@ assert.equal((await read('/api/accounts?owner=true',visitor)).status,403);
 assert.equal((await read('/accounts',visitor)).status,403);
 assert.equal((await read('/api/accounts',owner,{}, {DB:env.DB})).status,403);
 assert.equal((await read('/api/accounts',owner,{headers:{'sec-fetch-site':'cross-site'}})).status,403);
+for(const route of ['/admin','/admin/','/admin.html','/admin?owner=1']){
+  const gate=await read(route);
+  assert.equal(gate.status,200);
+  assert.match(gate.headers.get('cache-control'),/no-store/);
+  const markup=await gate.text();
+  assert.match(markup,/signin-with-chatgpt\?return_to=%2Fadmin/);
+  assert.doesNotMatch(markup,/admin\.js|playnest-account|owner@example.org/);
+  const denied=await read(route,visitor);
+  assert.equal(denied.status,403);
+  const deniedMarkup=await denied.text();
+  assert.match(deniedMarkup,/signout-with-chatgpt\?return_to=%2Fadmin/);
+  assert.doesNotMatch(deniedMarkup,/admin\.js|playnest-account|owner@example.org/);
+  assert.equal((await read(route,owner,{}, {DB:env.DB})).status,403);
+  assert.equal((await read(route,visitor,{method:'HEAD'})).status,403);
+  assert.equal((await read(route,owner,{method:'HEAD'})).status,200);
+}
+assert.equal((await read('/admin',owner,{method:'POST'})).status,405);
 assert.equal(count(),0);
 assert.equal((await read('/api/seen',visitor,{method:'POST',body:'{"email":"owner@example.org"}'})).status,403);
 assert.equal((await read('/api/seen',visitor,{method:'POST',headers:{'x-playnest-visit':'1','sec-fetch-site':'cross-site'}})).status,403);
@@ -57,6 +74,16 @@ assert.doesNotMatch(page,/Playnest/);
 const info=parse(page);
 assert.ok(info.owner&&info.recorded);
 assert.equal(info.email,owner.email);
+for(const path of ['/admin','/admin.html','/admin/']){
+  const page=await read(path,owner);
+  assert.equal(page.status,200);
+  assert.match(page.headers.get('cache-control'),/no-store/);
+  const portal=await page.text();
+  assert.equal(parse(portal).owner,true);
+  assert.match(portal,/Admin portal · PlayMatrix/);
+  assert.match(portal,/src="\/admin.js"/);
+  assert.doesNotMatch(portal,/__PLAYNEST_ACCOUNT__/);
+}
 assert.equal(count(),1);
 const viewer=await (await read('/index.html',visitor)).text();
 assert(!viewer.includes(owner.email));
@@ -90,7 +117,7 @@ assert.equal((await read('/assets/logo.svg',visitor)).headers.get('content-type'
 for(const entry of readdirSync('client',{recursive:true,withFileTypes:true})){
   if(!entry.isFile())continue;
   const file=entry.parentPath+'/'+entry.name;
-  if(file==='client/index.html')continue;
+  if(file.endsWith('.html'))continue;
   const res=await read(file.slice('client'.length),visitor);
   assert.equal(res.status,200);
   assert.deepEqual(Buffer.from(await res.arrayBuffer()),readFileSync(file));

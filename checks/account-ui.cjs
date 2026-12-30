@@ -38,6 +38,7 @@ async function run(owner){
   assert.equal(map.accountPanel.open,true);
   assert.equal(map.profileEmail.textContent,'test@gmail.com');
   assert.equal(map.accountDirectory.hidden,!owner);
+  assert.equal(map.adminLink.hidden,!owner);
   if(owner){
     assert.equal(map.directorySummary.textContent,'3 accounts · 2 recent');
     map.gmailAccounts.onclick();

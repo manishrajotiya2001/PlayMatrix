@@ -600,7 +600,7 @@ $('stopMirrors').onclick=()=>PlayerMirrors.stop();
 window.addEventListener('pagehide',()=>PlayerMirrors.stop());
 window.addEventListener('resize',fitPlaceholder);
 window.addEventListener('hashchange',navigate);
-document.querySelectorAll('header a').forEach(a=>a.onclick=event=>{
+document.querySelectorAll('header a[href^="#"]').forEach(a=>a.onclick=event=>{
   if(location.hash===a.hash){event.preventDefault();window.scrollTo(0,0)}
 });
 fitPlaceholder();applyTheme();renderQueue(true);renderNow();navigate();

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="playnest-account" content="__PLAYNEST_ACCOUNT__">
+  <meta name="theme-color" content="#0e1012">
+  <title>Admin portal · PlayMatrix</title>
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/account.css">
+  <link rel="stylesheet" href="/admin.css">
+  <script defer src="/icons.js"></script>
+  <script defer src="/admin.js"></script>
+</head>
+<body class="adminPage">
+  <header>
+    <div class="adminWrap adminBar">
+      <a class="brand" href="/"><img src="/assets/logo.svg" width="38" height="38" alt="">PlayMatrix</a>
+      <span class="ownerPill"><span data-icon="ShieldCheck"></span>Owner</span>
+      <div class="adminNav">
+        <a href="/" class="button secondary"><span data-icon="MonitorPlay"></span>Player</a>
+        <button type="button" id="palette" class="round" aria-label="Switch theme"><span data-icon="Sun"></span></button>
+        <a class="button signout" target="_top" href="/signout-with-chatgpt?return_to=%2Fadmin" aria-label="Sign out" title="Sign out"><span data-icon="LogOut"></span><span>Sign out</span></a>
+      </div>
+    </div>
+  </header>
+  <main class="adminWrap">
+    <section class="overview" aria-labelledby="pageTitle">
+      <div class="headingRow">
+        <div>
+          <h1 id="pageTitle">Admin portal</h1>
+          <p class="accountLine">Signed in as <strong id="ownerEmail"></strong></p>
+        </div>
+        <div class="refreshBar">
+          <span id="updated"></span>
+          <button type="button" id="reloadData" class="secondary"><span data-icon="RefreshCw"></span>Refresh</button>
+        </div>
+      </div>
+      <div class="metrics" role="group" aria-label="Filter accounts">
+        <button type="button" class="metric" id="all" aria-pressed="true">
+          <span data-icon="UsersRound"></span><span>All accounts</span>
+          <strong id="allCount">–</strong>
+        </button>
+        <button type="button" class="metric" id="recent" aria-pressed="false">
+          <span data-icon="Activity"></span><span>Active in last 2 min</span>
+          <strong id="recentCount">–</strong>
+        </button>
+        <button type="button" class="metric" id="new" aria-pressed="false">
+          <span data-icon="UserRoundPlus"></span><span>New in last 7 days</span>
+          <strong id="newCount">–</strong>
+        </button>
+        <button type="button" class="metric" id="gmail" aria-pressed="false">
+          <span data-icon="Mail"></span><span>Gmail accounts</span>
+          <strong id="gmailCount">–</strong>
+        </button>
+      </div>
+    </section>
+    <section class="directory" aria-labelledby="listHeading">
+      <div class="directoryHeader">
+        <h2 id="listHeading">Signed-in accounts</h2>
+        <div class="adminFilters">
+          <label class="accountSearch"><span data-icon="Search"></span><input type="search" id="query" aria-label="Search name or email" placeholder="Search name or email" maxlength="200" autocomplete="off"></label>
+          <label class="sortBox">
+            <select id="sort" aria-label="Account order">
+              <option value="active">Last active</option>
+              <option value="new">Newest first</option>
+              <option value="old">Oldest first</option>
+              <option value="name">Name A–Z</option>
+            </select>
+            <span data-icon="ChevronDown"></span>
+          </label>
+        </div>
+      </div>
+      <div class="serviceError" id="error" role="alert" hidden></div>
+      <table id="accounts">
+        <thead><tr><th scope="col">Account</th><th scope="col">First seen</th><th scope="col">Last seen</th><th scope="col">Role</th></tr></thead>
+        <tbody id="people"></tbody>
+      </table>
+      <div class="noResults" id="emptyState" role="status">
+        <p id="emptyText">Loading accounts…</p>
+        <button type="button" class="secondary" id="resetFilter" hidden>Clear filters</button>
+      </div>
+      <div class="listFooter">
+        <span id="resultCount" role="status"></span>
+        <div class="pageControls" id="pageControls" hidden>
+          <button type="button" id="earlier" class="secondary">Previous</button>
+          <button type="button" id="later" class="secondary">Next</button>
+        </div>
+      </div>
+    </section>
+    <p class="adminNote"><span data-icon="Info"></span><span>Times use your local time zone. Activity updates every minute while PlayMatrix is visible. Only the owner can view this list.</span></p>
+    <noscript>Enable JavaScript to view signed-in accounts.</noscript>
+  </main>
+</body>
+</html>

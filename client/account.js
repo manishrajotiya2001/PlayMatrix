@@ -20,6 +20,7 @@
   let requestNumber=0;
 
   $('accountButton').hidden=false;
+  $('adminLink').hidden=!user.owner;
   $('myInitials').textContent=$('profileInitials').textContent=initials(user.name,user.email);
   $('profileName').textContent=user.name || (user.owner?'PlayMatrix owner':'Signed in');
   $('profileEmail').textContent=user.email;

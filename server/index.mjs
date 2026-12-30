@@ -26,6 +26,29 @@ function html(markup,head=false,status=200){
 }
 const loginPage='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in to PlayMatrix</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/account.css"></head><body class="login"><main><div class="brand"><img src="/assets/logo.svg" width="38" alt="">PlayMatrix</div><h1>Sign in to PlayMatrix</h1><p>To use your Gmail address, choose <strong>Continue with Google</strong> on the ChatGPT login screen and select the account that has access.</p><a class="button primary" target="_top" href="/signin-with-chatgpt?return_to=%2F">Sign in with ChatGPT</a><p class="smallNote">The owner can see your name, email and first and last visit times. Saved videos and watch history stay in this browser.</p></main></body></html>';
 
+function adminEntry(signedIn){
+  const heading=signedIn?'Owner account required':'Admin portal';
+  const copy=signedIn?
+    'This account does not have admin access. Switch to the ChatGPT account that owns PlayMatrix.':
+    'Sign in with the ChatGPT account that owns PlayMatrix. If you use Gmail, choose Continue with Google on the sign-in screen.';
+  const route=signedIn?'/signout-with-chatgpt':'/signin-with-chatgpt';
+  const label=signedIn?'Sign out and switch accounts':'Sign in with ChatGPT';
+  return `<!doctype html>
+    <html lang="en"><head>
+      <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta name="robots" content="noindex,nofollow">
+      <title>${heading} · PlayMatrix</title>
+      <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+      <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/account.css">
+      <link rel="stylesheet" href="/admin.css">
+    </head><body class="login adminGate"><main>
+      <a class="brand" href="/"><img src="/assets/logo.svg" width="38" alt="">PlayMatrix</a>
+      <h1>${heading}</h1><p>${copy}</p>
+      <a class="button primary" target="_top" href="${route}?return_to=%2Fadmin">${label}</a>
+      <a class="backLink" href="/">Back to player</a>
+    </main></body></html>`;
+}
+
 async function recordActivity(db,user,now){
   await db.prepare(
     'INSERT INTO playnest_accounts (user_id,email,full_name,first_seen,last_seen) VALUES (?,?,?,?,?) '+
@@ -70,16 +93,19 @@ export default {
     }
     const head=request.method==='HEAD';
     if(!head && request.method!=='GET')return new Response(null,{status:405,headers:{allow:'GET, HEAD'}});
-    if(['/', '/index.html', '/accounts'].includes(path)){
-      if(!user)return html(loginPage,head);
+    const admin=['/admin','/admin/','/admin.html'].includes(path);
+    if(admin || ['/', '/index.html', '/accounts'].includes(path)){
+      if(admin && !user?.owner)return html(adminEntry(Boolean(user)),head,user?403:200);
+      if(!user)return html(path==='/accounts'?loginPage.replace('return_to=%2F"', 'return_to=%2Faccounts"'):loginPage,head);
       if(path==='/accounts' && !user.owner)return html('<h1>Owner access required</h1><a href="/">Go to PlayMatrix</a>',head,403);
       let recorded=false;
       if(!head){
         try{await recordActivity(env.DB,user,Date.now());recorded=true}catch{}
       }
       const data=encodeURIComponent(JSON.stringify({...user,recorded}));
-      return html(assets['/index.html'].body.replace('__PLAYNEST_ACCOUNT__',data),head);
+      return html(assets[admin?'/admin.html':'/index.html'].body.replace('__PLAYNEST_ACCOUNT__',data),head);
     }
+    if(path.endsWith('.html'))return new Response('Not found',{status:404,headers:privateHeaders});
     const file=Object.hasOwn(assets,path)?assets[path]:null;
     if(!file)return new Response('Not found',{status:404,headers:privateHeaders});
     const body=head?null:(file.binary?Uint8Array.from(atob(file.body),c=>c.charCodeAt(0)):file.body);
