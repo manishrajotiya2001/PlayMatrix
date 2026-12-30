@@ -24,7 +24,19 @@ function json(data,status=200){
 function html(markup,head=false,status=200){
   return new Response(head?null:markup,{status,headers:{...privateHeaders,'content-type':'text/html; charset=utf-8'}});
 }
-const loginPage='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in to PlayMatrix</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/account.css"></head><body class="login"><main><div class="brand"><img src="/assets/logo.svg" width="38" alt="">PlayMatrix</div><h1>Sign in to PlayMatrix</h1><p>To use your Gmail address, choose <strong>Continue with Google</strong> on the ChatGPT login screen and select the account that has access.</p><a class="button primary" target="_top" href="/signin-with-chatgpt?return_to=%2F">Sign in with ChatGPT</a><p class="smallNote">The owner can see your name, email and first and last visit times. Saved videos and history stay on this device. You can choose to share live video activity with the owner.</p></main></body></html>';
+const loginPage=`<!doctype html>
+<html lang="en"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in to PlayMatrix</title>
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/account.css">
+</head><body class="login"><main>
+  <div class="brand"><img src="/assets/logo.svg" width="38" alt="">PlayMatrix</div>
+  <h1>Sign in to PlayMatrix</h1>
+  <p id="gmailSteps">On the ChatGPT sign-in screen, choose <strong>Continue with Google</strong> and select your Gmail account.</p>
+  <a class="button primary" aria-describedby="gmailSteps" target="_top" href="/signin-with-chatgpt?return_to=%2F">Sign in with Gmail</a>
+  <p class="smallNote">The owner can see your name, email and first and last visit times. Saved videos and history stay on this device. You can choose to share live video activity with the owner.</p>
+</main></body></html>`;
 
 function adminEntry(signedIn){
   const heading=signedIn?'Owner account required':'Admin portal';

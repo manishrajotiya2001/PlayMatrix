@@ -37,7 +37,14 @@ const read=async(path,user,options={},server=env)=>{
 const parse=html=>JSON.parse(decodeURIComponent(html.match(/name="playnest-account" content="([^"]+)"/)[1]));
 const count=()=>sql.prepare('select count(*) n from playnest_accounts').get().n;
 const login=await (await read('/')).text();
-assert.match(login,/signin-with-chatgpt/);
+for(const [path,returnTo] of [['/','%2F'],['/index.html','%2F'],['/accounts','%2Faccounts']]){
+  const markup=path==='/'?login:await (await read(path)).text();
+  assert(markup.includes('target="_top" href="/signin-with-chatgpt?return_to='+returnTo+'">Sign in with Gmail</a>'));
+  assert.match(markup,/id="gmailSteps">On the ChatGPT sign-in screen, choose <strong>Continue with Google/);
+  assert.match(markup,/aria-describedby="gmailSteps"/);
+  assert.doesNotMatch(markup,/Sign in with ChatGPT|<input|<form/);
+}
+console.log('Verified Gmail label, Google instructions and hosted sign-in return paths.');
 assert.match(login,/<title>Sign in to PlayMatrix<\/title>/);
 assert.doesNotMatch(login,/Playnest/);
 assert.equal((await read('/api/accounts')).status,401);
