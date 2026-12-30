@@ -23,7 +23,7 @@ async function run(owner,noEmail=false){
   const calls=[];
   const context=vm.createContext({
     $:id=>{assert(map[id],'Missing '+id);return map[id]},
-    activeAccount:{uid:'1',...records[0],owner,recorded:true},
+    activeAccount:{uid:'1',...records[0],owner,unlocked:owner,recorded:true},
     window:{setInterval(){},addEventListener(){}},
     document:{createElement:tag=>new MockElement(tag),addEventListener(){}},
     location:{pathname:'/'},

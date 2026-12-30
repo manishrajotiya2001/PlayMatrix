@@ -18,13 +18,18 @@
   <link rel="stylesheet" href="player.css">
   <script defer src="mirrors.js"></script>
   <script defer src="player.js"></script>
+  <script defer src="/lock.js"></script>
   <script defer src="app.js"></script>
+<!-- member -->
   <script defer src="account.js"></script>
   <script defer src="watch.js"></script>
   <script defer src="activity.js"></script>
+<!-- end member -->
   <link rel="stylesheet" href="/playlists.css">
   <script defer src="/playlists.js"></script>
+<!-- member -->
   <script defer src="/preferences.js"></script>
+<!-- end member -->
   <link rel="stylesheet" href="/search.css">
   <script defer src="/discover.js"></script>
   <script defer src="/search.js"></script>
@@ -37,15 +42,20 @@
         <a href="#player" aria-current="page" data-page="player"><span data-icon="MonitorPlay"></span>Player</a>
         <a href="#saved" data-page="saved"><span data-icon="Bookmark"></span>Saved</a>
         <a href="#history" data-page="history"><span data-icon="History"></span>History</a>
+<!-- member -->
         <a href="/admin" id="adminLink" hidden><span data-icon="ShieldCheck"></span>Admin</a>
+<!-- end member -->
       </nav>
       <div class="tools">
         <button type="button" id="help" aria-label="How views work" title="How views work"><span data-icon="CircleHelp"></span><span class="helpText">How views work</span></button>
         <span class="rule"></span>
         <button type="button" class="round" id="theme" aria-label="Switch to light mode" title="Switch to light mode"><span data-icon="Sun"></span></button>
+<!-- member -->
         <button type="button" id="accountButton" aria-haspopup="dialog" aria-controls="accountPanel" hidden>
           <span class="accountAvatar" id="myInitials" aria-hidden="true"></span><span id="accountButtonText">Account</span><span class="shareFlag" id="shareFlag" hidden>Sharing on</span>
         </button>
+<!-- end member -->
+        <a id="guestSignIn" hidden class="guestLogin" href="/signin">Sign in</a>
       </div>
     </div>
   </header>
@@ -135,6 +145,7 @@
   </main>
   <div id="menu" role="group" aria-label="Actions" hidden></div>
   <dialog id="popup" aria-labelledby="dialogTitle"></dialog>
+<!-- member -->
   <dialog id="accountPanel" aria-labelledby="accountTitle">
     <div class="dialogHead">
       <h2 id="accountTitle">My account</h2>
@@ -174,6 +185,7 @@
       <button type="button" id="clearShared">Clear shared history</button>
     </section>
     </details>
+    <a href="/admin" id="unlockDirectory" class="setupLink" hidden>Unlock admin portal</a>
     <section id="accountDirectory" hidden aria-label="Owner access">
       <a class="button secondary" href="/admin" id="openAdmin"><span data-icon="ShieldCheck"></span>Open admin portal</a>
       <div class="directoryIntro">
@@ -202,6 +214,7 @@
       <p>Enter your sign-in details on the ChatGPT or Google screen. PlayMatrix does not ask for your phone number or verification code.</p>
     </details>
   </dialog>
+<!-- end member -->
   <div id="toast" role="status" aria-live="polite" hidden></div>
   <noscript>Enable JavaScript to use the video player.</noscript>
   <dialog id="mediaTools" aria-labelledby="mediaHeading"></dialog>

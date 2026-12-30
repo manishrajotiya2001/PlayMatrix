@@ -1,0 +1,142 @@
+// Run the scripts the built Worker actually delivers for anonymous requests,
+// including the library page. Exercise the portal form against a local DB.
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const {webcrypto,randomUUID}=require('node:crypto');
+const {DatabaseSync}=require('node:sqlite');
+const db=new DatabaseSync(':memory:');
+for(const file of fs.readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort())db.exec(fs.readFileSync('drizzle/'+file,'utf8'));
+const origin='https://playmatrix.example';
+const owner='owner@example.org';
+const env={PLAYNEST_OWNER_EMAIL:owner,DB:{prepare(q){
+  const statement=db.prepare(q);
+  return {bind:(...args)=>({all:async()=>({results:statement.all(...args)}),run:async()=>statement.run(...args)})};
+}}};
+const id=randomUUID();
+db.prepare('INSERT INTO playmatrix_videos (id,title,mime,bytes,published) VALUES (?,?,?,?,?)').run(id,'A test video','video/mp4',1200,Date.now());
+let worker,cookie='';
+async function request(path,options={},asOwner=false){
+  const headers=new Headers(options.headers||{});
+  if(asOwner){
+    headers.set('oai-authenticated-user-id','owner-id');
+    headers.set('oai-authenticated-user-email',owner);
+    headers.set('origin',origin);
+    if(cookie)headers.set('cookie',cookie);
+  }
+  const response=await worker.fetch(new Request(new URL(path,origin),{...options,headers}),env);
+  if(asOwner&&response.headers.has('set-cookie'))cookie=response.headers.get('set-cookie').split(';')[0];
+  return response;
+}
+const settle=()=>new Promise(done=>setImmediate(done));
+async function page(path,asOwner=false){
+  const html=await (await request(path,{},asOwner)).text();
+  const nodes=new Map(),requests=[],storageKeys=[];
+  class Element{
+    constructor(tag){
+      this.tag=tag;this.value='';this.children=[];this.style={setProperty(){}};this.dataset={};this.attrs={};this.events={};this.sel={};
+      this.classList={add(){},remove(){},toggle(){}};
+    }
+    set innerHTML(markup){
+      this.markup=markup;this.children=[];
+      if(markup)this.append(new Element('content'));
+      for(const m of markup.matchAll(/<([a-z0-9]+)\s[^>]*?\bid="([\w-]+)"[^>]*>/gi)){
+        const el=new Element(m[1]);nodes.set(m[2],el);
+        el.hidden=/\shidden\b/.test(m[0]);
+        for(const attr of m[0].matchAll(/data-([a-z]+)="([^"]*)"/g))el.dataset[attr[1]]=attr[2];
+      }
+    }
+    get innerHTML(){return this.markup||''}
+    get childElementCount(){return this.children.length}
+    get firstElementChild(){return this.children[0]}
+    get lastElementChild(){return this.children.at(-1)}
+    setAttribute(k,v){this.attrs[k]=v}
+    removeAttribute(k){delete this.attrs[k]}
+    addEventListener(k,fn){this.events[k]=fn}
+    getBoundingClientRect(){return {top:0,left:0,bottom:0,right:0,width:0}}
+    replaceChildren(...children){this.children=children}
+    append(...children){this.children.push(...children)}
+    querySelectorAll(){return []}
+    querySelector(s){return this.sel[s]??=new Element(s)}
+    closest(s){return this.querySelector(s)}
+    scrollIntoView(){} focus(){} blur(){} pause(){} load(){} close(){} showModal(){}
+  }
+  const root=new Element('html');root.innerHTML=html;
+  const meta=html.match(/name="playnest-account" content="([^"]+)"/)?.[1];
+  const get=id=>nodes.get(id)||null;
+  const matchMedia=()=>({matches:false});
+  const window={scrollTo(){},matchMedia,addEventListener(){},setInterval(){throw Error('Guest polling')}};
+  const document={getElementById:get,documentElement:root,body:new Element('body'),visibilityState:'visible',createElement:t=>new Element(t),
+    querySelectorAll:()=>[],querySelector:s=>s.includes('playnest-account')&&meta?{content:meta}:s.includes('theme-color')?{}:null,addEventListener(){}};
+  const location={hash:'',origin,pathname:path,search:'',replace(url){this.to=url}};
+  const context=vm.createContext({window,document,location,history:{replaceState(){}},matchMedia,navigator:{},Image:class extends Element{},
+    innerWidth:1300,innerHeight:840,URL,URLSearchParams,TextEncoder,crypto:webcrypto,AbortController,AbortSignal,Event,
+    setTimeout(){},clearTimeout(){},localStorage:{getItem(k){storageKeys.push(k);return null},setItem(k){storageKeys.push(k)}},
+    fetch:async(url,opts)=>{
+      requests.push({url,body:opts?.body});
+      if(url==='/api/search')return Response.json({source:'catalog',videos:[]});
+      return request(url,opts,asOwner);
+    }});
+  for(const [,url] of html.matchAll(/<script defer src="([^"]+)"/g)){
+    const asset=await request(url);assert.equal(asset.status,200);
+    vm.runInContext(await asset.text(),context,{filename:url});
+  }
+  await settle();
+  return {html,requests,storageKeys,get,location,context};
+}
+async function main(){
+  worker=(await import('data:text/javascript;base64,'+fs.readFileSync('dist/server/index.js').toString('base64'))).default;
+  const visitor=await page('/');
+  const get=visitor.get;
+  assert(!get('guestSignIn').hidden);
+  assert(!get('adminLink')&&!get('accountPanel'));
+  assert.equal(visitor.requests.length,0);
+  get('url').value='new punjabi song';
+  get('add').onsubmit({preventDefault(){}});
+  await settle();
+  get('resultList').firstElementChild.firstElementChild.onclick();
+  assert.match(get('stage').lastElementChild.src,/youtube.com\/embed\//);
+  get('saveVideo').onclick();
+  get('url').value='https://instagram.com/reel/C3XrIkehuO2/';
+  get('add').onsubmit({preventDefault(){}});
+  if(vm.runInContext('multi',visitor.context))get('layout').onclick();
+  assert.match(get('stage').lastElementChild.src,/instagram.com\/reel\//);
+  assert(visitor.storageKeys.length>0&&visitor.storageKeys.every(k=>k.startsWith('playmatrix-guest-')));
+  assert.deepEqual(visitor.requests.map(r=>r.url),['/api/search','/api/library']);
+  const library=await page('/library');
+  assert.equal(library.get('libraryPlayer').src,'/api/library/'+id);
+  assert(!library.get('libraryAccount')&&!library.get('libraryAdmin'));
+  assert(!library.get('startUpload')&&!library.get('removeVideo')&&!library.get('publishForm'));
+  library.get('libraryPlayer').events.playing();
+  await settle();
+  assert.deepEqual(library.requests.map(r=>r.url),['/api/library']);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM playnest_accounts').get().n,0);
+  console.log('Guest player, search, library, local state, no account writes or sharing requests passed.');
+
+  const password=randomUUID();
+  const setup=await page('/admin',true);
+  const submit=async(screen,value,confirm='')=>{
+    screen.get('adminPassword').value=value;
+    screen.get('confirmPassword').value=confirm;
+    await screen.get('unlockForm').onsubmit({preventDefault(){}});
+  };
+  await submit(setup,password,'different');
+  assert.equal(setup.requests.length,0);
+  await submit(setup,password,password);
+  assert.equal(setup.location.to,'/admin');
+  assert(setup.requests.every(r=>!r.body?.includes(password)));
+  assert.equal(setup.get('adminPassword').value,'');
+  assert.match(await (await request('/admin',{},true)).text(),/src="\/admin.js"/);
+  const session=cookie;cookie='';
+  const challenge=await page('/admin',true);
+  assert.equal(challenge.get('unlockForm').dataset.action,'unlock');
+  await submit(challenge,randomUUID());
+  assert.equal(challenge.location.to,undefined);
+  assert.match(challenge.get('unlockError').textContent,/Incorrect/);
+  await submit(challenge,password);
+  assert.equal(challenge.location.to,'/admin');
+  assert.notEqual(cookie,session);
+  const result=await request('/api/admin/session',{method:'POST',headers:{'Content-Type':'application/json','X-PlayMatrix-Admin':'1'},body:'{"action":"lock"}'},true);
+  assert.equal(result.status,200);
+  assert.equal((await request('/api/accounts',{},true)).status,403);
+  console.log('Password setup, real Web Crypto, session issuance, invalid password, re-entry and locking passed.');
+}
+main().then(()=>db.close()).catch(e=>{console.error(String(e),e.stack.split('\n').slice(1,6).map(l=>l.slice(0,160)));process.exitCode=1});

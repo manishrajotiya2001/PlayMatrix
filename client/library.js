@@ -1,7 +1,8 @@
 'use strict';
 (function library(){
   const $=id=>document.getElementById(id);
-  const account=JSON.parse(decodeURIComponent(document.querySelector('meta[name=playnest-account]').content));
+  const account=JSON.parse(decodeURIComponent(document.querySelector('meta[name=playnest-account]').content))||{};
+  const canManage=account.owner&&account.unlocked===true;
   const player=$('libraryPlayer'),form=$('publishForm'),file=$('videoFile');
   let current=null,videos=[],valid=true;
   window.PlayMatrixSource={
@@ -10,14 +11,20 @@
     get selected(){return current}
   };
   try{
-    const settings=JSON.parse(localStorage.getItem('playnest-v2:'+account.uid)||'{}');
+    const settings=JSON.parse(localStorage.getItem(account.uid?'playnest-v2:'+account.uid:'playmatrix-guest-v1')||'{}');
     if(settings.theme==='light')document.documentElement.dataset.theme='light';
   }catch{}
   document.querySelectorAll('[data-icon]').forEach(el=>{
     el.innerHTML='<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+glyphs[el.dataset.icon]+'</svg>';
   });
-  for(const key of ['libraryAdmin','startUpload','removeVideo'])$(key).hidden=!account.owner;
-  if(account.owner)$('emptyCopy').textContent='Choose Upload video to share your first video with signed-in viewers.';
+  if(account.uid)$('libraryAdmin').hidden=!account.owner;
+  else{
+    const id=new URLSearchParams(location.search).get('v');
+    if(/^[0-9a-f-]{36}$/.test(id||''))$('guestSignIn').href='/signin?page=library&v='+id;
+  }
+  if(canManage)for(const key of ['startUpload','removeVideo'])$(key).hidden=false;
+  if(account.owner&&!canManage)$('libraryAdmin').textContent='Unlock admin';
+  if(canManage)$('emptyCopy').textContent='Choose Upload video to share your first video with guests and signed-in viewers.';
   function status(text){
     $('libraryStatus').textContent=text;
     $('libraryStatus').hidden=!text;
@@ -85,48 +92,51 @@
   player.addEventListener('error',()=>{
     if(current)status('Playback failed. Refresh the library or try another video. Your browser may not support this format.');
   });
-  $('startUpload').onclick=()=>{form.hidden=false;$('startUpload').hidden=true;file.focus()};
-  function closeForm(){
-    form.reset();form.hidden=true;$('startUpload').hidden=!account.owner;$('uploadStatus').textContent='';
-  }
-  $('cancelUpload').onclick=closeForm;
-  file.onchange=()=>{
-    const video=file.files[0];
-    if(video)$('videoTitle').value=video.name.replace(/\.(mp4|webm)$/i,'').slice(0,140);
-  };
-  form.onsubmit=async e=>{
-    e.preventDefault();
-    if(!account.owner||$('upload').disabled)return;
-    const video=file.files[0],label=$('videoTitle').value.trim();
-    const mime=video?.type||(/\.webm$/i.test(video?.name)?'video/webm':/\.mp4$/i.test(video?.name)?'video/mp4':'');
-    if(!video||!label||!['video/mp4','video/webm'].includes(mime)||!video.size||video.size>90*1048576){
-      $('uploadStatus').textContent='Enter a title and choose an MP4 or WebM video up to 90 MB.';return;
+  if(canManage){
+    $('startUpload').onclick=()=>{form.hidden=false;$('startUpload').hidden=true;file.focus()};
+    function closeForm(){
+      form.reset();form.hidden=true;$('startUpload').hidden=!canManage;$('uploadStatus').textContent='';
     }
-    const inputs=[$('upload'),$('cancelUpload'),file,$('videoTitle'),$('removeVideo')];
-    inputs.forEach(x=>x.disabled=true);
-    $('uploadStatus').textContent='Uploading… Keep this page open.';
-    try{
-      const data=await api('/api/library',{method:'POST',body:video,headers:{
-        'X-PlayMatrix-Library':'1','Content-Type':mime,'X-Video-Title':encodeURIComponent(label)
-      }});
-      videos.unshift(data.video);closeForm();render(data.video.id);
-      status('Video published to the library.');
-    }catch(err){$('uploadStatus').textContent='Upload failed. '+err.message}
-    finally{inputs.forEach(x=>x.disabled=false)}
-  };
-  $('removeVideo').onclick=async()=>{
-    if(!account.owner||!current||!window.confirm('Delete “'+current.title+'” and its shared history for everyone? This cannot be undone.'))return;
-    const id=current.id;
-    $('removeVideo').disabled=true;
-    try{
-      await api(itemUrl(id),{method:'DELETE',headers:{'X-PlayMatrix-Library':'1'}});
-      videos=videos.filter(item=>item.id!==id);
-      if(current?.id===id)current=null;
-      render(current?.id);status('Video removed.');
-    }catch(err){status('Couldn’t remove the video. '+err.message)}
-    finally{$('removeVideo').disabled=false}
-  };
+    $('cancelUpload').onclick=closeForm;
+    file.onchange=()=>{
+      const video=file.files[0];
+      if(video)$('videoTitle').value=video.name.replace(/\.(mp4|webm)$/i,'').slice(0,140);
+    };
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      if(!canManage||$('upload').disabled)return;
+      const video=file.files[0],label=$('videoTitle').value.trim();
+      const mime=video?.type||(/\.webm$/i.test(video?.name)?'video/webm':/\.mp4$/i.test(video?.name)?'video/mp4':'');
+      if(!video||!label||!['video/mp4','video/webm'].includes(mime)||!video.size||video.size>90*1048576){
+        $('uploadStatus').textContent='Enter a title and choose an MP4 or WebM video up to 90 MB.';return;
+      }
+      const inputs=[$('upload'),$('cancelUpload'),file,$('videoTitle'),$('removeVideo')];
+      inputs.forEach(x=>x.disabled=true);
+      $('uploadStatus').textContent='Uploading… Keep this page open.';
+      try{
+        const data=await api('/api/library',{method:'POST',body:video,headers:{
+          'X-PlayMatrix-Library':'1','Content-Type':mime,'X-Video-Title':encodeURIComponent(label)
+        }});
+        videos.unshift(data.video);closeForm();render(data.video.id);
+        status('Video published to the library.');
+      }catch(err){$('uploadStatus').textContent='Upload failed. '+err.message}
+      finally{inputs.forEach(x=>x.disabled=false)}
+    };
+    $('removeVideo').onclick=async()=>{
+      if(!canManage||!current||!window.confirm('Delete “'+current.title+'” and its shared history for everyone? This cannot be undone.'))return;
+      const id=current.id;
+      $('removeVideo').disabled=true;
+      try{
+        await api(itemUrl(id),{method:'DELETE',headers:{'X-PlayMatrix-Library':'1'}});
+        videos=videos.filter(item=>item.id!==id);
+        if(current?.id===id)current=null;
+        render(current?.id);status('Video removed.');
+      }catch(err){status('Couldn’t remove the video. '+err.message)}
+      finally{$('removeVideo').disabled=false}
+    };
+  }
   async function pulse(){
+    if(!account.uid)return;
     if(document.visibilityState==='hidden'||!valid)return;
     try{
       const me=await api('/api/seen',{method:'POST',headers:{'X-Playnest-Visit':'1'}});
@@ -136,7 +146,7 @@
   }
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pulse()});
   window.addEventListener('pageshow',e=>{if(e.persisted)leave()});
-  window.setInterval(pulse,60000);
+  if(account.uid)window.setInterval(pulse,60000);
   status('Loading videos…');
   api('/api/library').then(data=>{
     status('');videos=data.videos;render(new URLSearchParams(location.search).get('v'));

@@ -14,7 +14,7 @@ class Element {
 async function test(owner){
   const html=read('library.html');
   const ui=Object.fromEntries([...html.matchAll(/\bid="(\w+)"/g)].map(m=>[m[1],new Element()]));
-  const account={uid:'member',owner};
+  const account={uid:'member',owner,unlocked:owner};
   const requests=[],events={},plays=[];
   const sample={title:'A <strong> title',id:'example',mime:'video/mp4',bytes:4000};
   const document={

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>__HEADING__ · PlayMatrix</title>
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/account.css">
+  <link rel="stylesheet" href="/admin.css">
+  <script defer src="/unlock.js"></script>
+</head>
+<body class="login adminGate">
+  <main>
+    <a class="brand" href="/"><img src="/assets/logo.svg" width="38" alt="">PlayMatrix</a>
+    <h1>__HEADING__</h1>
+    <p id="unlockHint">__DETAIL__</p>
+    <form method="post" id="unlockForm" data-action="__MODE__" data-salt="__SALT__">
+      <label>Admin password<input type="password" class="textInput" id="adminPassword" required minlength="12" maxlength="160" autocomplete="__AUTOCOMPLETE__" aria-describedby="unlockHint"></label>
+      <label __CONFIRM__>Confirm password<input type="password" class="textInput" id="confirmPassword" maxlength="160" autocomplete="new-password"></label>
+      <p role="alert" id="unlockError" hidden></p>
+      <button type="submit" class="primary" id="unlockButton">__ACTION__</button>
+    </form>
+    <a class="backLink" href="/">Back to player</a>
+    <noscript>Enable JavaScript to open the admin portal.</noscript>
+  </main>
+</body>
+</html>

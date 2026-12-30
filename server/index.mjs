@@ -45,7 +45,7 @@ const loginPage=`<!doctype html>
   <h1>Sign in to PlayMatrix</h1>
   <p id="signInSteps">On the ChatGPT sign-in screen, choose <strong>Continue with Google</strong> for Gmail or use your <strong>phone number</strong> if that option is available.</p>
   <a class="button primary" aria-describedby="signInSteps" target="_top" href="/signin-with-chatgpt?return_to=%2F">Sign in with Gmail or phone number</a>
-  <a href="/install" class="setupLink" data-setup>Install &amp; test</a>
+  <a href="/" class="setupLink">Continue as guest</a>
   <details class="loginHelp">
     <summary>Phone sign-in asks for a different method?</summary>
     <p>Use the method you originally used for the account shown. If you signed up with Google, choose <strong>Continue with Google</strong> and select that Gmail account.</p>
@@ -57,7 +57,7 @@ function adminEntry(signedIn){
   const heading=signedIn?'Owner account required':'Admin portal';
   const copy=signedIn?
     'This account does not have admin access. Switch to the ChatGPT account that owns PlayMatrix.':
-    'Use the owner account’s usual sign-in method on the ChatGPT screen. Choose Continue with Google for Gmail or use your linked phone number if offered.';
+    'Sign in with the owner account, then enter your separate PlayMatrix admin password. Choose Continue with Google for Gmail or use your linked phone number if offered.';
   const route=signedIn?'/signout-with-chatgpt':'/signin-with-chatgpt';
   const label=signedIn?'Sign out and switch accounts':'Sign in with Gmail or phone number';
   return `<!doctype html>
@@ -137,11 +137,25 @@ async function shareActivity(request,db,user){
 }
 
 async function api(request,env,user,url) {
-  if(!user)return json({error:'Sign in to PlayMatrix.'},401);
   const fetchSite=request.headers.get('sec-fetch-site');
   if(fetchSite && fetchSite!=='same-origin' && fetchSite!=='none')return json({error:'Forbidden'},403);
-  if(url.pathname==='/api/library'||url.pathname.startsWith('/api/library/'))return libraryApi(request,env,user,url.pathname);
-  if(url.pathname==='/api/search')return searchVideos(request,env);
+  const path=url.pathname;
+  const library=path==='/api/library'||path.startsWith('/api/library/');
+  if(path==='/api/search')return searchVideos(request,env);
+  if(library&&['GET','HEAD'].includes(request.method)){
+    if(!user&&url.searchParams.get('download')==='1')return json({error:'Sign in to download.'},401);
+    return libraryApi(request,env,user,path);
+  }
+  if(!user)return json({error:'Sign in to PlayMatrix.'},401);
+  if(path==='/api/admin/session'){
+    if(request.method==='GET')return await isUnlocked(request,env,user)?json({ok:true}):json({error:'Admin password required.'},403);
+    return ownerAccess(request,env,user);
+  }
+  if(library||path==='/api/accounts'||(path==='/api/history'&&request.method==='GET')){
+    if(!user.owner)return json({error:'Owner account required.'},403);
+    if(!await isUnlocked(request,env,user))return json({error:'Unlock the admin portal first.'},403);
+  }
+  if(library)return libraryApi(request,env,user,path);
   if(url.pathname==='/api/history')return historyApi(request,env,user,url);
   if(url.pathname==='/api/live')return shareActivity(request,env.DB,user);
   if(url.pathname==='/api/seen'){
@@ -185,20 +199,37 @@ export default {
     if(path==='/install'||path==='/install/')return html(assets['/install.html'].body,head);
     const admin=['/admin','/admin/','/admin.html'].includes(path);
     const library=path==='/library'||path==='/library/';
+    if(path==='/signin'){
+      const video=url.searchParams.get('v');
+      const next=url.searchParams.get('page')==='library'?'/library'+(videoId.test(video||'')?'?v='+video:''):'/';
+      if(user)return Response.redirect(new URL(next,url),303);
+      return html(loginPage.replace('return_to=%2F"', 'return_to='+encodeURIComponent(next)+'"'),head);
+    }
     if(admin || library || ['/', '/index.html', '/accounts'].includes(path)){
-      if(admin && !user?.owner)return html(adminEntry(Boolean(user)),head,user?403:200);
-      if(!user){
-        const video=url.searchParams.get('v');
-        const next=library?'/library'+(videoId.test(video||'')?'?v='+video:''):path==='/accounts'?'/accounts':'/';
-        return html(loginPage.replace('return_to=%2F"', 'return_to='+encodeURIComponent(next)+'"'),head);
+      const protectedPage=admin||path==='/accounts';
+      if(protectedPage&&!user?.owner)return html(adminEntry(Boolean(user)),head,user?403:200);
+      let unlocked=false;
+      if(user?.owner){
+        try{
+          unlocked=await isUnlocked(request,env,user);
+          if(protectedPage&&!unlocked)return await ownerGate(env,user,head);
+        }catch{
+          if(protectedPage)return html('<h1>Admin access unavailable</h1><a href="/">Back to player</a>',head,503);
+        }
       }
-      if(path==='/accounts' && !user.owner)return html('<h1>Owner access required</h1><a href="/">Go to PlayMatrix</a>',head,403);
       let recorded=false;
-      if(!head){
+      if(user&&!head){
         try{await recordActivity(env.DB,user,Date.now());recorded=true}catch{}
       }
-      const data=encodeURIComponent(JSON.stringify({...user,recorded}));
-      return html(assets[admin?'/admin.html':library?'/library.html':'/index.html'].body.replace('__PLAYNEST_ACCOUNT__',data),head);
+      const data=encodeURIComponent(JSON.stringify(user?{...user,recorded,unlocked}:null));
+      let markup=assets[admin?'/admin.html':library?'/library.html':'/index.html'].body.replace('__PLAYNEST_ACCOUNT__',data);
+      if(library&&!unlocked)markup=markup.replace(/<!-- manage -->[\s\S]*?<!-- end manage -->/g,'');
+      if(!user){
+        // No directory, account controls, sharing scripts or sign-out link on guest pages.
+        markup=markup.replace(/<!-- member -->[\s\S]*?<!-- end member -->/g,'')
+          .replace('id="guestSignIn" hidden','id="guestSignIn"');
+      }
+      return html(markup,head);
     }
     if(path.endsWith('.html'))return new Response('Not found',{status:404,headers:privateHeaders});
     const file=Object.hasOwn(assets,path)?assets[path]:null;

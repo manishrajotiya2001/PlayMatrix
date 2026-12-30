@@ -77,7 +77,6 @@ async function server(){
   const post=(q,headers={},env={})=>worker.fetch(new Request('https://app.example.org/api/search',{
     method:'POST',headers:{'oai-authenticated-user-id':'current-user','X-PlayMatrix-Search':'1','content-type':'application/json',...headers},body:JSON.stringify({q})
   }),env);
-  assert.equal((await post(query,{'oai-authenticated-user-id':''})).status,401);
   assert.equal((await post(query,{'sec-fetch-site':'cross-site'})).status,403);
   assert.equal((await post(query,{'X-PlayMatrix-Search':''})).status,403);
   assert.equal((await post('a'.repeat(121))).status,400);
@@ -89,7 +88,7 @@ async function server(){
       if(calls.length>1)return new Response('',{status:503});
       return new Response('<feed><entry><yt:videoId>78iVnV4HU9Y</yt:videoId><title>New &amp; old</title><published>2026-12-10T12:20:00Z</published></entry><entry><yt:videoId>not-an-id</yt:videoId><title>Invalid</title></entry></feed>');
     };
-    const feeds=await (await post(query)).json();
+    const feeds=await (await post(query,{'oai-authenticated-user-id':''})).json();
     assert.equal(feeds.source,'channels');
     assert.equal(feeds.videos.length,1);
     assert.equal(feeds.videos[0].title,'New & old');

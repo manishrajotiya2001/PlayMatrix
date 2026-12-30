@@ -36,7 +36,7 @@ files['/vendor/sources.txt']={type:formats['.txt'],binary:false,body:
   'Unmodified browser distributions and corresponding sources\nhls.js 1.7.5 https://github.com/video-dev/hls.js/tree/v1.7.5\nMediabunny 1.66.8 https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz\n'};
 
 if(!files['/index.html'].body.includes('__PLAYNEST_ACCOUNT__'))throw new Error('Missing identity placeholder');
-const main=(await Promise.all(['server/index.mjs','server/library.mjs','client/discover.js','server/search.mjs'].map(path=>readFile(path,'utf8')))).join('\n');
+const main=(await Promise.all(['server/index.mjs','server/library.mjs','server/owner.mjs','client/discover.js','server/search.mjs'].map(path=>readFile(path,'utf8')))).join('\n');
 await mkdir('dist/server',{recursive:true});
 await mkdir('dist/.openai',{recursive:true});
 await copyFile('.openai/hosting.json','dist/.openai/hosting.json');

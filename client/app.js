@@ -22,7 +22,7 @@ const activeAccount=(()=>{
     return JSON.parse(decodeURIComponent(raw));
   }catch{return null}
 })();
-const storageKey=activeAccount?'playnest-v2:'+activeAccount.uid:'playnest-v1';
+const storageKey=activeAccount?'playnest-v2:'+activeAccount.uid:'playmatrix-guest-v1';
 let data;
 try {
   data=JSON.parse(localStorage.getItem(storageKey));

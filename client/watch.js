@@ -5,6 +5,7 @@
 window.watchSharing=(()=>{
   const byId=id=>document.getElementById(id);
   const account=JSON.parse(decodeURIComponent(document.querySelector('meta[name=playnest-account]').content));
+  if(!account?.uid)return {enabled:()=>false,playing(){} };
   const box=byId('watchOptions'),toggle=byId('sharePlays'),clear=byId('clearShared');
   const message=byId('historyMessage');
   let enabled=false,last=new Set(),writing=Promise.resolve();

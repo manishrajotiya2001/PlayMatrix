@@ -24,7 +24,7 @@
     element('appMode').textContent=running?'App window':'Browser';
     element('installHeading').textContent=running?'Share PlayMatrix':'Set up your device';
     element('instructions').hidden=running;
-    element('intro').textContent=running?'Play a short test clip or open the player and sign in.':'Launch the player from your home screen or desktop. You’ll need an internet connection.';
+    element('intro').textContent=running?'Play a short test clip or open the player as a guest.':'Launch the player from your home screen or desktop. You’ll need an internet connection.';
     install.hidden=running||!prompt;
   }
   sync();

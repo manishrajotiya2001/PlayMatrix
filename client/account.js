@@ -3,6 +3,7 @@
 (function accountArea(){
   if(!activeAccount)return;
   const user=activeAccount;
+  const canManage=user.owner&&user.unlocked===true;
   const dialog=$('accountPanel');
   const isGmail=email=>/@(?:gmail|googlemail)\.com$/i.test(email);
   const stamp=new Intl.DateTimeFormat(undefined,{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -24,11 +25,12 @@
   $('myInitials').textContent=$('profileInitials').textContent=initials(user.name,user.email);
   $('profileName').textContent=user.name || (user.owner?'PlayMatrix owner':'Signed in');
   $('profileEmail').textContent=user.email||'No email provided';
-  $('accountButtonText').textContent=user.owner?'Accounts':'Account';
-  $('accountButton').title=user.owner?'View signed-in accounts':'My account';
+  $('accountButtonText').textContent=canManage?'Accounts':'Account';
+  $('accountButton').title=canManage?'View signed-in accounts':'My account';
   $('accountButton').setAttribute('aria-label',$('accountButton').title);
-  $('accountTitle').textContent=user.owner?'Signed-in accounts':'My account';
-  $('accountDirectory').hidden=!user.owner;
+  $('accountTitle').textContent=canManage?'Signed-in accounts':'My account';
+  $('accountDirectory').hidden=!canManage;
+  $('unlockDirectory').hidden=!user.owner||canManage;
   $('activityNotice').hidden=user.owner;
   $('activityWarning').hidden=user.recorded;
 
@@ -87,7 +89,7 @@
     location.reload();
   }
   async function getAccounts(){
-    if(!user.owner||busy||!dialog.open)return;
+    if(!canManage||busy||!dialog.open)return;
     busy=true;
     const index=++requestNumber;
     $('refreshAccounts').disabled=true;
@@ -126,13 +128,13 @@
       if(body.uid!==user.uid){reportSignedOut();return}
       $('activityWarning').hidden=true;
     }catch{$('activityWarning').hidden=false}
-    if(dialog.open&&user.owner)await getAccounts();
+    if(dialog.open&&canManage)await getAccounts();
   }
 
   function showAccounts(){
     if(dialog.open)return;
     dialog.showModal();
-    if(user.owner)getAccounts();
+    if(canManage)getAccounts();
   }
   $('accountButton').onclick=showAccounts;
   $('accountClose').onclick=()=>dialog.close();

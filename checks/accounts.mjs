@@ -22,8 +22,10 @@ const env={
 };
 const owner={uid:'user1',email:'owner@example.org',name:'PlayMatrix Owner'};
 const visitor={uid:'user2',email:'alice@example.org',name:'आशा <script>'};
+let cookie;
 const read=async(path,user,options={},server=env)=>{
   const headers=new Headers(options.headers||{});
+  if(cookie&&user===owner&&!headers.has('cookie'))headers.set('cookie',cookie);
   if(user){
     if(user.uid)headers.set('oai-authenticated-user-id',user.uid);
     if(user.email)headers.set('oai-authenticated-user-email',user.email);
@@ -36,9 +38,16 @@ const read=async(path,user,options={},server=env)=>{
 };
 const parse=html=>JSON.parse(decodeURIComponent(html.match(/name="playnest-account" content="([^"]+)"/)[1]));
 const count=()=>sql.prepare('select count(*) n from playnest_accounts').get().n;
-const login=await (await read('/')).text();
-for(const [path,returnTo] of [['/','%2F'],['/index.html','%2F'],['/accounts','%2Faccounts']]){
-  const markup=path==='/'?login:await (await read(path)).text();
+for(const path of ['/','/index.html']){
+  const guest=await (await read(path)).text();
+  assert.equal(parse(guest),null);
+  assert.match(guest,/id="player"/);
+  assert.match(guest,/id="guestSignIn" class="guestLogin"/);
+  assert.doesNotMatch(guest,/accountPanel|accountButton|adminLink|sharePlays|activity\.js|preferences\.js|account\.js|signout-with-chatgpt|owner@example/);
+}
+const login=await (await read('/signin')).text();
+for(const [path,returnTo] of [['/signin','%2F'],['/signin?page=library','%2Flibrary']]){
+  const markup=await (await read(path)).text();
   assert(markup.includes('target="_top" href="/signin-with-chatgpt?return_to='+returnTo+'">Sign in with Gmail or phone number</a>'));
   assert.match(markup,/id="signInSteps">On the ChatGPT sign-in screen, choose <strong>Continue with Google/);
   assert.match(markup,/aria-describedby="signInSteps"/);
@@ -77,6 +86,58 @@ assert.equal((await read('/api/seen',visitor,{method:'POST',headers:{'x-playnest
 const realNow=Date.now;
 let time=realNow();
 Date.now=()=>time;
+const sessionPath='/api/admin/session';
+const adminCall=(action,extra={},user=owner,headers={})=>read(sessionPath,user,{
+  method:'POST',headers:{'X-PlayMatrix-Admin':'1','Content-Type':'application/json',...headers},body:JSON.stringify({action,...extra})
+});
+const locked=await (await read('/admin',owner)).text();
+assert.match(locked,/Create admin password/);
+assert.doesNotMatch(locked,/admin\.js|id="people"/);
+assert.match(await (await read('/accounts',owner)).text(),/Create admin password/);
+assert.equal((await read('/api/accounts',owner)).status,403);
+assert.equal((await read('/api/history?account=1',owner)).status,403);
+assert.equal((await read('/api/library',owner,{method:'POST'})).status,403);
+assert.equal((await read('/api/library/abc',owner,{method:'DELETE'})).status,403);
+assert.equal((await read('/api/library',undefined,{method:'POST'})).status,401);
+assert.equal((await read('/api/seen',undefined,{method:'POST'})).status,401);
+assert.equal((await read('/api/history',undefined,{method:'POST'})).status,401);
+const salt=locked.match(/data-salt="([a-f0-9]{64})"/)[1];
+const passwordProof={salt,proof:'b'.repeat(64)};
+assert.equal((await adminCall('setup',passwordProof,null)).status,401);
+assert.equal((await adminCall('setup',passwordProof,visitor)).status,403);
+assert.equal((await adminCall('setup',passwordProof,owner,{origin:'https://other.example'})).status,403);
+assert.equal((await adminCall('setup',passwordProof,owner,{'sec-fetch-site':'cross-site'})).status,403);
+assert.equal((await adminCall('setup',passwordProof,owner,{'X-PlayMatrix-Admin':''})).status,403);
+assert.equal((await adminCall('setup',{salt,proof:'short'})).status,400);
+async function authorize(action='unlock'){
+  const response=await adminCall(action,passwordProof);
+  assert.equal(response.status,200);
+  const header=response.headers.get('Set-Cookie');
+  assert.match(header,/^__Host-playmatrix-admin=[a-f0-9]{64}; Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=1800$/);
+  cookie=header.split(';')[0];
+  assert.equal((await read(sessionPath,owner)).status,200);
+}
+await authorize('setup');
+assert.match(await (await read('/library',owner,{method:'HEAD'})).text(),/^$/);
+const savedGate=JSON.stringify(sql.prepare('SELECT * FROM playmatrix_admin_access').get());
+assert(!savedGate.includes(passwordProof.proof));
+assert(!savedGate.includes(cookie.split('=')[1]));
+assert.equal((await adminCall('setup',passwordProof)).status,409);
+assert.equal((await read('/api/accounts',visitor,{headers:{cookie}})).status,403);
+assert.equal((await read('/api/accounts',null,{headers:{cookie}})).status,401);
+assert.equal((await read('/api/accounts',{uid:'other-owner',email:owner.email},{headers:{cookie}})).status,403);
+assert.equal((await read('/api/accounts',owner,{headers:{cookie:'invalid'}})).status,403);
+assert.equal((await adminCall('lock')).status,200);
+assert.equal((await read('/api/accounts',owner)).status,403);
+assert.match(await (await read('/admin',owner)).text(),/Unlock admin portal/);
+for(let i=1;i<=5;i++){
+  const res=await adminCall('unlock',{salt,proof:'d'.repeat(64)});
+  assert.equal(res.status,i===5?429:403);
+}
+assert.equal((await adminCall('unlock',passwordProof)).status,429);
+time+=300001;
+await authorize();
+console.log('Separate portal setup, owner identity, lockout, protected routes, cookie scope and revocation passed.');
 const initial=time;
 const doc=await read('/',owner);
 assert.match(doc.headers.get('cache-control'),/no-store/);
@@ -213,9 +274,11 @@ const upload=(user,body=mp4,headers={})=>read('/api/library',user,{method:'POST'
   'content-type':'video/mp4','content-length':String(body.length),'x-playmatrix-library':'1',
   'x-video-title':encodeURIComponent('A little blue sky ☁'),...headers},body});
 const library=async user=>(await (await read('/api/library',user)).json()).videos;
-assert.equal((await read('/api/library')).status,401);
-assert.match(await (await read('/library')).text(),/return_to=%2Flibrary/);
+assert.equal((await read('/api/library')).status,200);
+assert.match(await (await read('/library')).text(),/id="libraryPlayer"/);
 assert.match(await (await read('/library',visitor)).text(),/<video id="libraryPlayer" playsinline controls/);
+assert.doesNotMatch(await (await read('/library',visitor)).text(),/publishForm|removeVideo/);
+assert.match(await (await read('/library',owner)).text(),/id="publishForm"/);
 assert.doesNotMatch(await (await read('/library',visitor)).text(),/<iframe|youtube.com|<script [^>]*https:/);
 assert.equal((await upload(visitor)).status,403);
 assert.equal((await upload(owner,mp4,{'sec-fetch-site':'cross-site'})).status,403);
@@ -237,8 +300,13 @@ const download=await read(downloadUrl,visitor);
 assert.equal(download.status,200);
 assert.equal(download.headers.get('content-disposition'),"attachment; filename=\"PlayMatrix.mp4\"; filename*=UTF-8''A%20little%20blue%20sky%20%E2%98%81.mp4");
 assert.deepEqual(Buffer.from(await download.arrayBuffer()),mp4);
-assert.match(await (await read('/library?v='+video.id)).text(),new RegExp('return_to=%2Flibrary%3Fv%3D'+video.id));
-assert.equal((await read(playUrl)).status,401);
+assert.match(await (await read('/signin?page=library&v='+video.id)).text(),new RegExp('return_to=%2Flibrary%3Fv%3D'+video.id));
+assert.deepEqual(await library(null),[video]);
+assert.equal((await read(playUrl)).status,200);
+assert.equal((await read(playUrl,undefined,{method:'HEAD'})).status,200);
+const guestRange=await read(playUrl,null,{headers:{range:'bytes=2-8'}});
+assert.equal(guestRange.status,206);
+assert.deepEqual(Buffer.from(await guestRange.arrayBuffer()),mp4.subarray(2,9));
 assert.equal((await read(playUrl,visitor,{headers:{'sec-fetch-site':'cross-site'}})).status,403);
 const videoHead=await read(playUrl,visitor,{method:'HEAD'});
 assert.equal(videoHead.headers.get('content-disposition'),'inline');
@@ -308,6 +376,10 @@ for(let i=0;i<104;i++){
 assert.equal((await history()).length,100);
 assert.equal(sql.prepare('SELECT COUNT(*) n FROM playmatrix_history WHERE user_id=?').get(visitor.uid).n,100);
 time+=7*86400000;
+assert.equal((await read('/api/accounts',owner)).status,403);
+assert.equal((await read('/api/history?account=1',owner)).status,403);
+assert.match(await (await read('/admin',owner)).text(),/Unlock admin portal/);
+await authorize();
 assert.deepEqual(await history(),[]);
 assert.equal(sql.prepare('SELECT COUNT(*) n FROM playmatrix_history').get().n,0);
 console.log('Library permissions, upload, playback, ranges, removal, owner history, consent, limits, deletion and expiry passed.');

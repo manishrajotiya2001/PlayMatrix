@@ -1,4 +1,4 @@
-// Hosted videos are private to signed-in viewers. Only the owner can publish.
+// Public viewing, with publishing and deletion restricted to the unlocked owner.
 const videoId=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const maxVideoBytes=90*1024*1024;
 const objectKey=id=>'library/'+id;
@@ -83,7 +83,7 @@ async function libraryApi(request,env,user,path){
     return json({videos:res.results});
   }
   if(!base&&['HEAD','GET'].includes(request.method))return streamVideo(request,env,id);
-  if(!user.owner||request.headers.get('x-playmatrix-library')!=='1')return json({error:'Owner access required.'},403);
+  if(!user?.owner||request.headers.get('x-playmatrix-library')!=='1')return json({error:'Owner access required.'},403);
   if(base&&request.method==='POST')return uploadVideo(request,env);
   if(!base&&request.method==='DELETE'){
     await env.BUCKET.delete(objectKey(id));

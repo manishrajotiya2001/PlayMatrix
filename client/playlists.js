@@ -1,11 +1,12 @@
 'use strict';
 (function mediaTools(){
   const source=window.PlayMatrixSource;
-  if(!source?.uid)return;
+  if(!source)return;
   const player=typeof source.play==='function';
   const byId=id=>document.getElementById(id);
   const dialog=byId('mediaTools');
-  const key='playmatrix-playlists-v1:'+source.uid;
+  const key=source.uid?'playmatrix-playlists-v1:'+source.uid:'playmatrix-guest-playlists-v1';
+  const storageHint=source.uid?'Saved for your account in this browser.':'Guest playlists are saved in this browser.';
   const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
   const files=new Map();
   let lists=[],snapshot=null,body,feedback,job;
@@ -178,7 +179,7 @@
     return el;
   }
   function overview(){
-    show('My playlists',lists.length?'Saved for your account in this browser.':'Create a playlist to save your first group of videos.');
+    show('My playlists',lists.length?storageHint:'Create a playlist to save your first group of videos.');
     lists.forEach(l=>body.append(selectRow(l,()=>detail(l))));
     actions(button('Create playlist',()=>edit(),'primary','ListPlus'));
   }
@@ -188,7 +189,7 @@
     const options=rename?[]:only?[only]:source.items;
     const existing=new Set(list?.items.map(identity));
     const choices=options.map(item=>({item,entry:entryFor(item)})).filter(o=>!existing.has(identity(o.entry)));
-    show(heading,'Saved for your account in this browser.',list?()=>detail(list):undefined);
+    show(heading,storageHint,list?()=>detail(list):undefined);
     const input=make('input','textInput');
     if(!adding){
       input.placeholder='Playlist name';
@@ -426,8 +427,10 @@
       const entry=entryFor(item);
       let action,note=item.platform||'Ad-free library';
       if(entry.type==='library'){
-        action=link('Download','/api/library/'+entry.id+'?download=1');
-        action.download='';
+        if(source.uid){
+          action=link('Download','/api/library/'+entry.id+'?download=1');
+          action.download='';
+        }else action=link('Sign in to download','/signin?page=library&v='+entry.id);
       }else if(item.file){
         action=link('Save copy',item.url);
         action.download=item.file.name;

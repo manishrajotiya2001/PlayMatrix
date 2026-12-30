@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/account.css">
   <link rel="stylesheet" href="/library.css">
   <script defer src="/icons.js"></script>
+  <script defer src="/lock.js"></script>
   <script defer src="/watch.js"></script>
   <script defer src="/media.js"></script>
   <script defer src="/library.js"></script>
@@ -22,9 +23,12 @@
   <header>
     <div class="wrap libraryBar">
       <a href="/" class="brand"><img alt="" src="/assets/logo.svg" width="38" height="38">PlayMatrix</a>
+      <a id="guestSignIn" hidden class="guestLogin" href="/signin?page=library">Sign in</a>
+<!-- member -->
       <a href="/admin" id="libraryAdmin" hidden>Admin</a>
       <button type="button" id="libraryAccount" aria-haspopup="dialog" aria-controls="libraryProfile">Account<span id="shareFlag" class="shareFlag" hidden>Sharing on</span></button>
       <a target="_top" href="/signout-with-chatgpt?return_to=%2Flibrary">Sign out</a>
+<!-- end member -->
     </div>
   </header>
   <main class="wrap">
@@ -39,23 +43,29 @@
     </div>
     <div class="libraryTitle">
       <div><h1>Ad-free library</h1><span id="totalVideos" role="status"></span><p>Videos from the owner, played directly in PlayMatrix with no added ads.</p></div>
+<!-- manage -->
       <button type="button" class="primary" id="startUpload" hidden><span data-icon="Plus"></span>Upload video</button>
+<!-- end manage -->
     </div>
+<!-- manage -->
     <form id="publishForm" hidden>
       <h2>Upload a video</h2>
-      <p>Choose an MP4 or WebM file up to 90 MB that you have permission to share. All signed-in viewers will have access.</p>
+      <p>Choose an MP4 or WebM file up to 90 MB that you have permission to share. Anyone with the PlayMatrix link can watch this video, including guests.</p>
       <label>Video file<input type="file" required id="videoFile" accept="video/mp4,video/webm,.mp4,.webm"></label>
       <label>Title<input id="videoTitle" class="textInput" maxlength="140" required autocomplete="off" placeholder="Video title"></label>
       <div><button type="button" id="cancelUpload" class="secondary">Cancel</button><button class="primary" id="upload" type="submit">Publish video</button></div>
       <p id="uploadStatus" role="status"></p>
     </form>
+<!-- end manage -->
     <div id="libraryStatus" role="status" hidden></div>
     <section id="libraryScreen" hidden aria-label="Video player">
       <div class="videoStage">
         <video id="libraryPlayer" playsinline controls preload="metadata" aria-label="Video playback"></video>
         <div class="videoCaption">
           <h2 id="playingTitle"></h2>
+<!-- manage -->
           <button type="button" id="removeVideo" hidden><span data-icon="Trash2"></span>Remove</button>
+<!-- end manage -->
         </div>
       </div>
       <aside>
@@ -67,9 +77,12 @@
       <span data-icon="MonitorPlay"></span><h2>No videos yet</h2>
       <p id="emptyCopy">Videos will appear here when the owner uploads them.</p>
     </div>
+<!-- member -->
     <p class="libraryPrivacy">The owner can see your visit times and any name or email shared by ChatGPT.</p>
+<!-- end member -->
     <noscript>Enable JavaScript to use the video library.</noscript>
   </main>
+<!-- member -->
   <dialog id="libraryProfile" aria-labelledby="libraryProfileTitle">
     <div class="dialogHead"><h2 id="libraryProfileTitle">My account</h2>
       <button type="button" id="closeProfile" class="round" aria-label="Close"><span data-icon="X"></span></button>
@@ -87,6 +100,7 @@
     </section>
     <a class="setupLink" href="/#sharing">Manage live activity</a>
   </dialog>
+<!-- end member -->
   <dialog id="mediaTools" aria-labelledby="mediaHeading"></dialog>
 </body>
 </html>
