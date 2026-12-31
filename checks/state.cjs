@@ -70,6 +70,10 @@ add('https://www.youtube.com/watch?v=M7lc1UVf-VE&t=12');
 assert.equal(count(),1);
 assert.match(get('stage').children.at(-1).src,/start=12$/);
 add('https://www.instagram.com/reel/DClQcIboJDr/?igsh=sample');
+assert.equal(count(),1);
+assert.equal(get('inputError').hidden,false);
+assert.equal(get('tryStream').hidden,true);
+add('https://youtube.com/shorts/aqz-KE-bpKQ');
 assert.equal(count(),2);
 run("rename(current)");get('newTitle').value='<script>test</script>';get('nameForm').onsubmit({preventDefault(){}});
 assert.match(get('now').innerHTML,/&lt;script&gt;/);
@@ -94,8 +98,8 @@ console.log('Player state, history, share, bookmarks, navigation, editing and qu
 
 run("location.hash='#player'; navigate(); confirmClear('queue')");get('confirm').onclick();
 const one='https://www.youtube.com/shorts/M7lc1UVf-VE?si=abc';
-const two='https://www.instagram.com/reel/C3XrIkehuO2/';
-const three='https://instagram.com/reel/DClQcIboJDr/';
+const two='https://www.youtube.com/shorts/aqz-KE-bpKQ';
+const three='https://www.youtube.com/watch?v=PTvhtkB2Bg0';
 const four='https://www.youtube.com/watch?v=fyOVKyaKJq4';
 const five='https://www.youtube.com/watch?v=2ihYj82mREE';
 add(one+'\nincorrect');
@@ -109,13 +113,13 @@ assert.equal(panes().length,3);
 const urls=()=>panes().map(node=>node.children[1].children[0].src);
 assert.equal(new Set(urls()).size,3);
 assert.match(urls()[0], /youtube.com\/embed\/M7lc1UVf-VE/);
-assert.match(urls()[1], /instagram.com\/reel\/C3XrIkehuO2\/embed/);
+assert.match(urls()[1], /youtube.com\/embed\/aqz-KE-bpKQ/);
 const prior=panes()[0];
 run('select(queue[1],false)');
 assert.equal(prior,panes()[0]);
 get('layout').onclick();
 assert.equal(panes().length,0);
-assert.match(get('stage').children.at(-1).src,/instagram.com/);
+assert.match(get('stage').children.at(-1).src,/youtube.com\/embed\/aqz-KE-bpKQ/);
 get('layout').onclick();
 assert.equal(panes().length,3);
 run('removeItem(current)');
@@ -133,7 +137,7 @@ assert.equal(get('wall').querySelector('.pager').lastElementChild.disabled,true)
 get('wall').querySelector('.pager').firstElementChild.onclick();
 assert.equal(panes().length,4);
 assert.equal(run('JSON.parse(localStorage.getItem()).multi'),true);
-console.log('Batch validation, mixed Shorts and Reels, duplicate handling, layout switching, tab closing and group navigation passed.');
+console.log('Batch validation, mixed YouTube videos and Shorts, duplicate handling, layout switching, tab closing and group navigation passed.');
 
 // The default in-app view must work without getDisplayMedia or any permissions.
 async function testMirrors(){
@@ -216,7 +220,7 @@ async function testMirrors(){
     assert.match(get('popup').innerHTML,new RegExp('value="'+n+'" checked'));
     confirm(n);
     assert.equal(copies().length,n-1);
-    assert.equal(get('stage').children.at(-1).src,'https://www.instagram.com/reel/C3XrIkehuO2/embed/');
+    assert.equal(get('stage').children.at(-1).src,'https://www.youtube.com/embed/aqz-KE-bpKQ?playsinline=1');
     get('stopMirrors').onclick();
   }
   console.log('Five-pane startup, denied permission recovery, tab sharing, pop-out, 2–5 synced views, and shutdown checks passed.');
@@ -237,7 +241,7 @@ async function testSignedIn(){
   assert.equal(embedLink.searchParams.get('origin'),'https://app.example.org');
   assert.doesNotMatch(embedded.src,/local-identity|local%40/);
   assert.notEqual(embedded.id,make(2).id);
-  assert.equal(vm.runInContext("mediaFrame(Media.parse('https://www.instagram.com/reel/C3XrIkehuO2/')).src",signedIn),'https://www.instagram.com/reel/C3XrIkehuO2/embed/');
+  assert.equal(vm.runInContext("Media.parse('https://www.instagram.com/reel/C3XrIkehuO2/')",signedIn),null);
   console.log('Verified signed-in iframe configuration and isolation.');
   const searches=[],playlist=[];
   signedIn.Date=class extends Date{static now(){return Date.parse("2026-12-23T00:00:00Z")}};

@@ -12,7 +12,9 @@ function add(url,title,renamed=false){
   return frame;
 }
 const yt=add('https://www.youtube.com/shorts/M7lc1UVf-VE?si=secret','Private name',true);
-const reel=add('https://www.instagram.com/reel/C3XrIkehuO2/?igsh=secret','');
+const other=add('https://youtu.be/2ihYj82mREE','');
+const stale=add('https://www.instagram.com/reel/C3XrIkehuO2/');
+frameMedia.set(stale,{platform:'Instagram',kind:'reel',id:'C3XrIkehuO2'});
 ui.viewing.querySelectorAll=sel=>{assert.equal(sel,'iframe.playerFrame');return frames.filter(f=>f.isConnected)};
 const listeners={},requests=[],scripts=[],players=new Map();
 let observe,tick,sample,status=200,reload=false;
@@ -58,7 +60,7 @@ async function run(){
   }};
   window.onYouTubeIframeAPIReady();
   const player=players.get(yt);
-  assert.equal(players.size,1);
+  assert.equal(players.size,2);assert(!players.has(stale));
   player.events.onReady({target:player});
   player.state=1;
   sample();
@@ -67,7 +69,7 @@ async function run(){
   player.events.onStateChange({data:2});
   assert.equal(latest().items[0].state,'paused');
   player.events.onStateChange({data:0});
-  assert.deepEqual(latest().items.map(i=>i.kind),['reel']);
+  assert.deepEqual(latest().items.map(i=>i.kind),['video']);
   player.url='https://www.youtube.com/watch?v=PTvhtkB2Bg0';
   player.events.onStateChange({data:1});
   assert.equal(latest().items[0].id,'PTvhtkB2Bg0');
@@ -78,7 +80,7 @@ async function run(){
   document.visibilityState='visible';await listeners.visibilitychange();
   assert.equal(latest().items[0].state,'paused');
   yt.isConnected=false;await observe();assert(player.destroyed);
-  assert.deepEqual(latest().items.map(i=>i.kind),['reel']);
+  assert.deepEqual(latest().items.map(i=>i.kind),['video']);
   ui.shareActivity.onclick();assert.deepEqual(latest().items,[]);
   const stopped=requests.length;
   await observe();await tick();assert.equal(requests.length,stopped);
@@ -96,9 +98,9 @@ async function run(){
   separate.isConnected=false;
   delete window.watchSharing;
   await observe();
-  const twin=add('https://www.instagram.com/reel/C3XrIkehuO2/');
+  const twin=add('https://youtu.be/2ihYj82mREE');
   ui.shareActivity.onclick();assert.equal(latest().items.length,1);
-  twin.isConnected=false;reel.isConnected=false;await observe();
+  twin.isConnected=false;other.isConnected=false;await observe();
   assert.deepEqual(latest().items,[]);
   add('https://www.youtube.com/watch?v=fyOVKyaKJq4','Scenic Alps');
   await observe();assert.equal(latest().items[0].title,'Scenic Alps');

@@ -62,7 +62,7 @@
     date.append(node('span',formatTime.format(ms)+(active?' · Recent':''),active?'recently':''));
     td.append(date);return td;
   }
-  const types={shorts:'YouTube Short',video:'YouTube',reel:'Instagram Reel',p:'Instagram post',tv:'Instagram video'};
+  const types={shorts:'YouTube Short',video:'YouTube'};
   const statuses={playing:'Playing',paused:'Paused',open:'Open'};
   function videoCell(record){
     const cell=node('td',null,'videoCell');

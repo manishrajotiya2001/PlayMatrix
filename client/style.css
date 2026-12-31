@@ -81,11 +81,7 @@ input::placeholder{color:var(--dim);opacity:1}
 .play svg{width:42%;height:42%;position:relative;left:3%}
 .origin{position:absolute;top:20px;left:20px;z-index:1;display:flex;align-items:center;gap:8px;font-size:.9rem;line-height:1.4;padding:7px 12px;border-radius:10px;background:#0c0d10b8;backdrop-filter:blur(12px);color:white}
 .origin .yt-logo{width:22px}
-.origin .ig-logo{width:18px}
 .playerFrame{background:#08090a}
-.stage.portrait{background:#101214;aspect-ratio:auto;min-height:clamp(650px,80vh,800px);max-width:100%}
-.portrait .playerFrame{inset:0;margin:auto;width:min(100%,360px);background:white}
-.portrait img.backdrop{z-index:-1;filter:blur(26px) brightness(.38);transform:scale(1.1)}
 #now{padding:21px 0 0}
 .meta{justify-content:space-between;gap:14px;align-items:flex-start}
 .info{min-width:0}
@@ -129,13 +125,11 @@ input::placeholder{color:var(--dim);opacity:1}
 .pick .thumb{border-radius:8px;width:clamp(92px,7.85vw,118px);flex-shrink:0}
 .thumb img{object-fit:cover;position:absolute;inset:0;width:100%;height:100%}
 .thumb .platformLogo{width:30%;max-width:77px}
-.thumb.ig{background:linear-gradient(135deg,#482c61,#83304b 74%,#925625)}
 .thumb.yt{background:linear-gradient(135deg,#312429,#5b222b)}
 .qtitle,.ctitle{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;overflow-wrap:anywhere;font-size:1rem;line-height:1.32;letter-spacing:-.015em}
 .qinfo{min-width:0;flex:1}
 .source{margin-top:7px;gap:7px;font-size:.865rem;font-weight:400;color:var(--sub);line-height:1.2}
 .yt-logo{width:1.22rem}
-.ig-logo{width:1rem}
 .more{width:30px;height:34px}
 .more .icon{width:1.16rem}
 /* Collections and empty states */
@@ -171,7 +165,6 @@ dialog::backdrop{background:#040607b0;backdrop-filter:blur(5px)}
 dialog p{margin:0 0 16px;line-height:1.56;color:var(--sub)}
 dialog p:last-child{margin-bottom:0}
 dialog h3{display:flex;gap:9px;align-items:center;margin:20px 0 6px;font-size:1rem;letter-spacing:-.01em}
-dialog h3 .ig-logo{width:1.2rem}
 dialog h3 .yt-logo{width:1.5rem}
 dialog .foot{font-size:.91rem;padding-top:16px;border-top:1px solid var(--line)}
 dialog .helpLink{color:var(--accent)}
@@ -257,7 +250,6 @@ dialog .helpLink{color:var(--accent)}
  .creator{font-size:.89rem;gap:6px 9px}
  .stage{border-radius:13px;min-height:200px}
  .stage .empty{padding:17px}.empty{gap:8px}
- .stage.portrait{min-height:clamp(590px,180vw,705px)}
  .collectionHead h1{font-size:1.4rem}
 }
 @media(max-width:370px){
@@ -388,7 +380,7 @@ dialog .helpLink{color:var(--accent)}
 .mirroring #projection{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
 .mirroring #leadPane{width:var(--pane-width);padding-top:44px}
 .mirroring #stage.stage{display:grid;position:relative;width:var(--pane-width);height:var(--pane-height);min-height:0;aspect-ratio:auto;pointer-events:auto;isolation:isolate;border-radius:0 0 13px 13px;background:#080a0b}
-.mirroring .stage.portrait iframe,.mirroring .stage.shorts iframe{width:min(100%,366px)}
+.mirroring .stage.shorts iframe{width:min(100%,366px)}
 .viewSlot{min-width:0;height:calc(var(--pane-height) + 44px);overflow:hidden;background:#080a0b;border-radius:13px}
 .mirrorTitle{height:44px;background:var(--panel);padding:0 13px;border:1px solid var(--line);border-radius:13px 13px 0 0;font-size:.94rem;gap:4px}
 #leadTitle .mirrorTitle{background:var(--accent-bg);border-color:var(--active)}

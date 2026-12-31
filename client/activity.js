@@ -60,7 +60,7 @@
     const items=new Map();
     for(const frame of $('viewing').querySelectorAll('iframe.playerFrame')){
       let item=frameMedia.get(frame);
-      if(!item)continue;
+      if(item?.platform!=='YouTube')continue;
       connect(frame);
       const entry=players.get(frame);
       if(entry?.status===0)continue;
@@ -101,7 +101,7 @@
     const blocked=(youtube.length&&(apiFailed||(apiLoading&&now-apiRequested>12000)))||
       [...players.values()].some(p=>p.failed||(!p.ready&&now-p.started>12000));
     const selected=window.PlayMatrixSource?.selected;
-    const excluded=!youtube.length&&(active.length||selected?.native||selected?.platform==='Instagram');
+    const excluded=!youtube.length&&selected?.native;
     const hint=blocked?'blocked':excluded?'excluded':'';
     window.watchSharing?.playing(active,active.map(item=>item.kind+'/'+item.id).join(','),hint);
   }

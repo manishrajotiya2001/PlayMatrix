@@ -144,7 +144,7 @@ async function test(){
   assert(!local.includes(hosted.url));
   ctx.window.PlayMatrixSource.play([Media.parse('https://youtube.com/shorts/M7lc1UVf-VE'),Media.parse('https://instagram.com/reel/C3XrIkehuO2/')]);
   observed();assert.equal(run('current.kind'),'shorts');
-  assert.equal(run('queue[1].platform'),'Instagram');
+  assert(run("queue.every(item=>item.native||item.platform==='YouTube')"));
   assert.equal(run('multi'),false);
   // Gallery selection is explicit, reversible and private to this device.
   assert.match(html,/accept="image\/\*,video\/\*" id="galleryPicker" multiple/);

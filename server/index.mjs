@@ -99,13 +99,9 @@ const liveLifetime=45000;
 function sharedVideo(item) {
   if(!item || typeof item.id!=='string' || typeof item.kind!=='string')return null;
   const {id,kind,state}=item;
-  const youtube=['shorts','video'].includes(kind);
-  if(youtube){
-    if(!/^[\w-]{11}$/.test(id)||!['playing','paused','open'].includes(state))return null;
-  }else if(!['reel','p','tv'].includes(kind)||!/^[\w-]{5,24}$/.test(id)||state!=='open')return null;
+  if(!['shorts','video'].includes(kind)||!/^[\w-]{11}$/.test(id)||!['playing','paused','open'].includes(state))return null;
   const title=typeof item.title==='string'?item.title.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,160):'';
-  const href=youtube?'https://www.youtube.com/'+(kind==='shorts'?'shorts/':'watch?v=')+id:
-    'https://www.instagram.com/'+kind+'/'+id+'/';
+  const href='https://www.youtube.com/'+(kind==='shorts'?'shorts/':'watch?v=')+id;
   return {kind,id,state,title,href};
 }
 function purgeExpired(db,now){
@@ -189,7 +185,7 @@ async function api(request,env,user,url) {
     const select=env.DB.prepare(query).bind(...args);
     const result=live && offset===0?(await env.DB.batch([purgeExpired(env.DB,now),select]))[1]:await select.all();
     const accounts=result.results.slice(0,100);
-    if(live)for(const row of accounts)row.videos=row.videos?JSON.parse(row.videos):[];
+    if(live)for(const row of accounts)row.videos=row.videos?JSON.parse(row.videos).map(sharedVideo).filter(Boolean):[];
     return json({accounts,next:result.results.length>100?offset+100:null,now});
   }
   return json({error:'Not found'},404);

@@ -1,9 +1,7 @@
 // Only canonical, individual media URLs are allowed to reach the embedded players.
 const Media = (() => {
   const idPattern = /^[A-Za-z0-9_-]{11}$/;
-  const codePattern = /^[A-Za-z0-9_-]{5,24}$/;
   const yt = ['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com','youtube-nocookie.com','www.youtube-nocookie.com'];
-  const insta = ['instagram.com','www.instagram.com','m.instagram.com','instagr.am','www.instagr.am'];
 
   function parseTime(text) {
     if (!text) return 0;
@@ -26,14 +24,6 @@ const Media = (() => {
       else if (['embed','shorts','live','v'].includes(path) && parts.length===2) id=sub;
     } else if (['youtu.be','www.youtu.be'].includes(hostname) && parts.length===1) {
       id=path;
-    } else if (insta.includes(hostname)) {
-      if (path==='share') return null; // Redirect tokens aren't media shortcodes.
-      const types = ['p','reel','reels','tv'];
-      if (!types.includes(path) && /^[A-Za-z0-9_.]+$/.test(path) && types.includes(sub)) parts.shift();
-      let [kind,code,tail] = parts;
-      if (!types.includes(kind) || !code || !codePattern.test(code) || parts.length>3 || (tail && tail!=='embed')) return null;
-      kind=kind==='reels'?'reel':kind;
-      return {platform:'Instagram',kind,id:code,key:'ig-'+code,url:'https://www.instagram.com/'+kind+'/'+code+'/'};
     }
     if (!id || !idPattern.test(id)) return null;
     const start=parseTime(params.get('t') || params.get('start') || new URLSearchParams(url.hash.slice(1)).get('t'));
@@ -43,7 +33,7 @@ const Media = (() => {
       url:original+(start?(short?'?t=':'&t=')+start+'s':'')};
   }
   function embed(item) {
-    if (item.platform==='Instagram') return item.url+'embed/';
+    if(item?.platform!=='YouTube'||!idPattern.test(item.id))return null;
     const url=new URL('https://www.youtube.com/embed/'+item.id);
     url.searchParams.set('playsinline','1');
     if(item.start) url.searchParams.set('start',String(item.start));
@@ -56,7 +46,7 @@ const Media = (() => {
     if(typeof text!=='string'||!/^https:\/\//i.test(text)||/[\s\\]/.test(text))return null;
     let url;
     try{url=new URL(text)}catch{return null}
-    const host=url.hostname;
+    const host=url.hostname.replace(/\.+$/,'');
     if(!host||url.username||url.password||/(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be|instagram\.com|instagr\.am)$/i.test(host))return null;
     let name=url.pathname.split('/').pop();
     try{name=decodeURIComponent(name)}catch{}
@@ -68,7 +58,7 @@ const Media = (() => {
   }
   function batch(text,explicit=false) {
     // Commas inside signed video URLs must be preserved.
-    const links=String(text).trim().split(/\s+|,(?=(?:https?:\/\/|(?:www\.)?(?:youtu|insta)))/i).filter(Boolean);
+    const links=String(text).trim().split(/\s+|,(?=(?:https?:\/\/|(?:www\.)?youtu))/i).filter(Boolean);
     const items=[],invalid=[],seen=new Set();
     let repeats=0;
     for(const raw of links) {

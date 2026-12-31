@@ -4,8 +4,7 @@ const $ = id => document.getElementById(id);
 const icon = (name) => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyphs[name]+'</svg>';
 const safe = val => String(val).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 const ytLogo='<svg aria-hidden="true" class="yt-logo" viewBox="0 0 32 23"><path fill="#ff1931" d="M31 4.1C30.6 2.5 29.4 1.3 27.8.9 25.1.2 16 .2 16 .2S6.9.2 4.2.9C2.6 1.3 1.4 2.5 1 4.1.3 6.9.3 11.5.3 11.5s0 4.6.7 7.4c.4 1.6 1.6 2.8 3.2 3.2 2.7.7 11.8.7 11.8.7s9.1 0 11.8-.7c1.6-.4 2.8-1.6 3.2-3.2.7-2.8.7-7.4.7-7.4s0-4.6-.7-7.4Z"/><path fill="white" d="M13 6.8v9.4l8-4.7Z"/></svg>';
-const igLogo='<svg aria-hidden="true" class="ig-logo" viewBox="0 0 24 24"><rect x="0" y="0" width="24" height="24" rx="6.5" fill="#cf2566"/><foreignObject width="24" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="background:radial-gradient(circle at 26% 104%,#ffd25e 0%,#ff5e38 32%,#e02982 58%,#a32ecc 76%,#515bd4);height:100%;border-radius:27%"></div></foreignObject><g stroke="white" stroke-width="2" fill="none"><rect x="4" y="4" width="16" height="16" rx="4.6"/><circle cx="12" cy="12" r="3.8"/></g><circle fill="white" cx="17.1" cy="6.95" r="1.1"/></svg>';
-const logo = item => item.native?icon(item.file?'MonitorPlay':'Link2'):item.platform==='YouTube'?ytLogo:igLogo;
+const logo = item => item.native?icon(item.file?'MonitorPlay':'Link2'):ytLogo;
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
 
 const starter = [
@@ -46,20 +45,13 @@ function restore(list) {
       renamed:!!value.renamed, opened:Number(value.opened)||0}];
   });
 }
-const sampleRevision=2;
 function initialTabs(state){
-  const samples=()=>starter.map(item=>({...item}));
-  if(!Array.isArray(state?.queue))return samples();
-  if(state.sampleRevision===sampleRevision)return restore(state.queue);
-  // Earlier versions cached the two featured Reels alongside the other tabs.
-  // Migrate just those samples. Saved videos, history and playlists are separate.
-  const retired=new Map([['ig-C3XrIkehuO2','bali'],['ig-DClQcIboJDr','lights']]);
-  const remaining=state.queue.filter(item=>{
-    const cover=retired.get(Media.parse(item?.url)?.key);
-    return !cover||item.renamed||(state.demo===false&&item.cover!==cover);
-  });
-  if(state.demo&&state.queue.length&&!remaining.length)return samples();
-  return restore(remaining);
+  // Restore supported URLs only, including for sessions saved by earlier versions.
+  if(Array.isArray(state?.queue)){
+    const items=restore(state.queue);
+    if(items.length||!state.demo||!state.queue.length)return items;
+  }
+  return starter.map(item=>({...item}));
 }
 let queue=initialTabs(data);
 let saved=restore(data?.saved), historyList=restore(data?.history);
@@ -70,7 +62,7 @@ let multi=Boolean(data?.multi && queue.length>1);
 let demo=data?.demo ?? !Array.isArray(data?.queue);
 function save() {
   const persistent=queue.filter(v=>!v.native);
-  try {localStorage.setItem(storageKey,JSON.stringify({sampleRevision,queue:persistent,saved,history:historyList,key:current?.native?null:current?.key,theme,multi:multi&&persistent.length>1,demo}))}
+  try {localStorage.setItem(storageKey,JSON.stringify({queue:persistent,saved,history:historyList,key:current?.native?null:current?.key,theme,multi:multi&&persistent.length>1,demo}))}
   catch {$('storageWarning').hidden=false}
 }
 function notice(message) {
@@ -88,14 +80,13 @@ function applyTheme() {
 }
 $('theme').onclick=()=>{theme=theme==='dark'?'light':'dark';applyTheme();save()};
 const isSaved = item => saved.some(v=>v.key===item.key);
-const title = item => item.title || ({video:'YouTube video',shorts:'YouTube Short',reel:'Instagram Reel',p:'Instagram post',tv:'Instagram video'})[item.kind]+' · '+item.id;
+const title = item => item.title || ({video:'YouTube video',shorts:'YouTube Short'})[item.kind]+' · '+item.id;
 const source = item => '<span class="source">'+logo(item)+item.platform+'</span>';
 const more = item => '<button type="button" class="more round" aria-expanded="false" aria-label="Options for '+safe(title(item))+'">'+icon('EllipsisVertical')+'</button>';
 function thumb(item) {
   if(item.native)return '<span class="thumb fileThumb">'+logo(item)+'</span>';
-  const yt=item.platform==='YouTube';
-  const src=item.cover?'assets/'+(item.cover==='alps'?'alps-small':item.cover)+'.webp':yt?'https://i.ytimg.com/vi/'+item.id+'/mqdefault.jpg':'';
-  return '<span class="thumb '+(yt?'yt':'ig')+'"><span class="platformLogo">'+logo(item)+'</span>'+
+  const src=item.cover?'assets/'+(item.cover==='alps'?'alps-small':item.cover)+'.webp':'https://i.ytimg.com/vi/'+item.id+'/mqdefault.jpg';
+  return '<span class="thumb yt"><span class="platformLogo">'+logo(item)+'</span>'+
     (src?'<img alt="" loading="lazy" src="'+src+'">':'')+'</span>';
 }
 document.addEventListener('error',event=>{
@@ -256,14 +247,9 @@ function showPoster(){
 function loadPlayer(record=true) {
   const item=current;
   if(!item || (multi && queue.length>1))return;
-  const instagram=item.platform==='Instagram';
   const box=$('stage');
   box.replaceChildren();
-  box.className='stage'+(instagram?' portrait':item.kind==='shorts'?' shorts':'');
-  if(instagram && item.cover){
-    const bg=new Image();
-    bg.alt='';bg.src='assets/'+item.cover+'.webp';bg.className='backdrop';box.append(bg);
-  }
+  box.className='stage'+(item.kind==='shorts'?' shorts':'');
   box.append(mediaFrame(item));
   isLoaded=true;
   if(record)recordOpen(item);
@@ -526,15 +512,14 @@ function share(item){
   };
 }
 $('help').onclick=()=>showDialog('How views work',
-  '<p>Open one link per tab or paste several links at once for Grid view. Each platform decides which plays count toward its public totals.</p>'+
+  '<p>Open one link per tab or paste several links at once for Grid view. YouTube decides which plays count toward its public view totals.</p>'+
   '<h3>Find videos</h3><p>Enter a title, artist or topic such as “new Punjabi song” and choose Search. Select a video to open it, or use the playlist button to save it for later. Search matches your tabs, saved videos, recent history and the shared library. For more matches, choose Search on YouTube.</p>'+
   '<h3>Files and direct links</h3><p>Choose Gallery to preview photos and videos from your device. Only the items you select are available. Close the gallery to clear its previews. Choose Open files or drop videos here to play them directly. Use Play next for a playlist or Grid view to see several players. Add SRT or VTT subtitles in single view. Use a direct HTTPS video URL or HLS (.m3u8) link for streams. File and link support depends on your browser and the source.</p>'+
   '<p>Device files and direct links stay out of Saved and History. Closing the page removes these tabs. Direct streams connect to their original host.</p>' +
-  '<h3>Playlists and downloads</h3><p>Choose Create playlist to group videos, then open My playlists to play or edit them. Reconnect device files after a refresh. Downloads can save library videos, copies of your files and compatible direct videos. For YouTube or Instagram, check the original post for download options.</p>'+
+  '<h3>Playlists and downloads</h3><p>Choose Create playlist to group videos, then open My playlists to play or edit them. Reconnect device files after a refresh. Downloads can save library videos, copies of your files and compatible direct videos. For YouTube videos, check the download options on YouTube.</p>'+
   '<h3>Mirror tabs</h3><p>Mirror tabs shows several copies of one playback. The copies share a single source and do not generate additional plays or views.</p>'+
   '<h3>'+ytLogo+'YouTube</h3><p>Press Play inside the YouTube player. YouTube may discard plays of the same video across multiple tabs. <a class="helpLink" target="_blank" rel="noopener" href="https://support.google.com/youtube/answer/2991785">Learn more</a></p>'+
-  '<h3>'+igLogo+'Instagram</h3><p>Reel views can include plays and replays. If the embed is unavailable, choose Open on Instagram to watch in the app or on the website.</p>'+
-  '<p class="foot">Use Share to send the original link to other viewers. PlayMatrix saves your YouTube and Instagram tabs, bookmarks and recently opened links in this browser. History records openings, even if you don’t press Play.</p>');
+  '<p class="foot">Use Share to send the original link to other viewers. PlayMatrix saves your YouTube tabs, bookmarks and recently opened links in this browser. History records openings, even if you don’t press Play.</p>');
 
 // Adding a URL never plays a video automatically.
 const input=$('url');
@@ -590,9 +575,6 @@ function openLinks(mirror=false,explicit=false){
   const {items,invalid,repeats}=Media.batch(input.value,explicit);
   if(mirror && items.length>1)return showError('Paste one video link to mirror it. Use Open tabs to watch different videos.');
   if(invalid.length || !items.length){
-    if(invalid.some(value=>/(?:instagram\.com|instagr\.am)\/share\//i.test(value))){
-      return showError('Open the Instagram share link in a browser, then paste the full Reel or post address from the address bar.');
-    }
     if(!input.value.trim())return showError('Paste a video link or choose Open files.');
     if(!items.length&&invalid.length===1&&Media.direct(input.value.trim(),true)){
       showError('This link has no recognized video extension. If it serves video directly, you can still try it.');
@@ -600,8 +582,8 @@ function openLinks(mirror=false,explicit=false){
       $('tryStream').onclick=()=>openLinks(mirror,true);
       return;
     }
-    if(invalid.length+items.length>1)return showError('Check each link. Use one HTTPS video, YouTube or Instagram link per line.');
-    return showError('Use an HTTPS video or HLS stream, a YouTube video or an Instagram Reel or post.');
+    if(invalid.length+items.length>1)return showError('Check each link. Use one YouTube or direct HTTPS video link per line.');
+    return showError('Paste a YouTube video or Short, or a direct HTTPS video or HLS stream link.');
   }
   openBatch(items,repeats,mirror,false);
 }
@@ -677,9 +659,10 @@ window.PlayMatrixSource={
   get selected(){return current},
   play(items){
     const videos=items.map(item=>{
+      if(!item)return null;
       if(item.file)return queue.find(v=>v.file===item.file)||{...NativeMedia.fileItem(item.file),title:item.title};
       return item.native?item:restore([item])[0];
-    });
-    openBatch(videos,0,false,true,true);
+    }).filter(Boolean);
+    if(videos.length)openBatch(videos,0,false,true,true);
   }
 };

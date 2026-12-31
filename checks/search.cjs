@@ -27,11 +27,11 @@ function signedIn(uid,library=false){
   const get=id=>ui[id];
   const document={getElementById:get,visibilityState:'visible',querySelector:()=>({content:encodeURIComponent(JSON.stringify(account))}),
     addEventListener:registration,dispatchEvent:emit};
-  const window={addEventListener:registration,crypto:{randomUUID:()=>crypto.randomUUID()},setInterval(){},confirm:()=>true};
+  const window={YT:{Player:class{}},addEventListener:registration,crypto:{randomUUID:()=>crypto.randomUUID()},setInterval(){},confirm:()=>true};
   const frame={isConnected:true};
   if(!library)ui.viewing.querySelectorAll=()=>[frame];
   const ctx=vm.createContext({window,document,activeAccount:account,Event,$:get,MutationObserver:class{observe(){}},
-    frameMedia:new Map([[frame,{kind:'reel',key:'ig-abcde',platform:'Instagram',id:'abcde'}]]),
+    frameMedia:new Map([[frame,{kind:'video',key:'yt-fyOVKyaKJq4',platform:'YouTube',id:'fyOVKyaKJq4'}]]),
     localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},
     fetch:async(url,opts)=>{requests.push([url,JSON.parse(opts.body)]);return {ok:true,status:200}}});
   for(const name of (library?['watch','preferences']:['watch','activity','preferences']))vm.runInContext(read(name+'.js'),ctx);

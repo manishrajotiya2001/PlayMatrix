@@ -435,7 +435,7 @@
         action=link('Save copy',item.url);
         action.download=item.file.name;
       }else if(!item.native){
-        note=item.platform+' · Check the original post for download options';
+        note='Check YouTube for download options';
         action=link('Open '+item.platform,item.url,true);
       }else if(item.hls){
         note='HLS stream · No single video file';

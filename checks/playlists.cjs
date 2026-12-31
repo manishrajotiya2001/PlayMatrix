@@ -52,11 +52,11 @@ const device={url:'blob:local',native:true,platform:'Device file',file,title:fil
 const direct=Media.direct('https://example.org/rain.mp4');
 const signed=Media.direct('https://private.example.org/secret.mp4?key=SECRET');
 const yt=Media.parse('https://youtu.be/M7lc1UVf-VE?t=40');
-const ig=Media.parse('https://www.instagram.com/reel/C3XrIkehuO2/');
+const short=Media.parse('https://www.youtube.com/shorts/aqz-KE-bpKQ');
 const hls=Media.direct('https://example.org/stream.m3u8');
 const library={id:crypto.randomUUID(),title:'Rain in the city'};
 async function main(){
-  const a=setup({items:[device,direct,signed,yt,ig,hls]});
+  const a=setup({items:[device,direct,signed,yt,short,hls]});
   a.get('createPlaylist').click();a.press('Create playlist');a.text('Enter a playlist name.');
   a.name('Trips <b>');a.selectAll();a.press('Create playlist');
   a.text('Trips <b>');assert.equal(a.get('playlistCount').textContent,'1');
@@ -68,9 +68,12 @@ async function main(){
   assert.equal(a.played[0][1].file,file);
   assert.equal(a.played[0][2].url,signed.url);
   assert.equal(a.played[0][3].start,40);
-  assert.equal(a.played[0][4].platform,'Instagram');
+  assert.equal(a.played[0][4].kind,'shorts');
   assert.equal(a.played[0][5].hls,true);
 
+  const old=JSON.parse(stored.get(key));
+  old[0].items.push({type:'link',title:'Old reel',url:'https://www.instagram.com/reel/C3XrIkehuO2/'});
+  stored.set(key,JSON.stringify(old));
   const b=setup();
   b.get('myPlaylists').click();b.find(el=>el.className==='pmList').click();
   b.press('Reconnect');
@@ -100,7 +103,7 @@ async function main(){
 
   a.get('downloads').click();
   assert.equal(a.text('Open YouTube').href,yt.url);
-  assert.equal(a.text('Open Instagram').href,ig.url);
+  assert(!a.all().some(el=>/instagram/i.test(el.textContent+' '+el.href)));
   assert.equal(a.text('Save copy').download,file.name);
   assert.equal(a.text('Save copy').href,device.url);
   a.text('Stream only');assert.equal(a.requests.length,0);

@@ -109,7 +109,7 @@ async function run(){
   all[0].videos=[{kind:'video',id:'M7lc1UVf-VE',title:'Owner demo',state:'paused',href:'https://www.youtube.com/watch?v=M7lc1UVf-VE'}];
   all[2].videos=[
     {kind:'shorts',id:'PTvhtkB2Bg0',title:'<img>Tokyo',state:'playing',href:'https://www.youtube.com/shorts/PTvhtkB2Bg0'},
-    {kind:'reel',id:'DClQcIboJDr',title:'',state:'open',href:'https://www.instagram.com/reel/DClQcIboJDr/'}
+    {kind:'video',id:'fyOVKyaKJq4',title:'',state:'open',href:'https://www.youtube.com/watch?v=fyOVKyaKJq4'}
   ];
   await interval();
   assert.equal(ui.people.children.length,1);
@@ -121,7 +121,7 @@ async function run(){
   assert.equal(videos[0].children[1].rel,'noopener noreferrer');
   assert.equal(videos[0].children[1].href,all[2].videos[0].href);
   assert.equal(videos[1].children[0].children[0].textContent,'Open');
-  assert.equal(videos[1].children[1].textContent,'DClQcIboJDr');
+  assert.equal(videos[1].children[1].textContent,'fyOVKyaKJq4');
   ui.othersOnly.onclick();
   assert.equal(ui.sharedTotal.textContent,'2');
   ui.query.value='tokyo';ui.query.oninput();assert.equal(ui.people.children.length,1);
