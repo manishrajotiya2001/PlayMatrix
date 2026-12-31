@@ -1,6 +1,6 @@
 # PlayMatrix
 
-[Open the player](https://playnest-watch-7be09.manish881.chatgpt.site/) · [Download and install](https://playnest-watch-7be09.manish881.chatgpt.site/download) · [Test playback](https://playnest-watch-7be09.manish881.chatgpt.site/install#test)
+[Open the player](https://playmatrix.manish881.chatgpt.site/) · [Download and install](https://playmatrix.manish881.chatgpt.site/download) · [Test playback](https://playmatrix.manish881.chatgpt.site/install#test)
 
 PlayMatrix plays local videos, YouTube links and supported streams. Viewers can open the player as a guest, compare up to four videos in a grid, build playlists and load subtitle files. The portable edition plays local videos offline on a desktop.
 

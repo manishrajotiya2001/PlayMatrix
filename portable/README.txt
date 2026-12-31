@@ -10,4 +10,4 @@ closing the window clears the queue. Removing an item leaves the file intact.
 Codec support depends on your browser. Try an MP4 or WebM if a file fails.
 
 For YouTube, direct links, grid view and saved playlists, use the full web app
-https://playnest-watch-7be09.manish881.chatgpt.site/
+https://playmatrix.manish881.chatgpt.site/

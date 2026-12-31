@@ -109,7 +109,7 @@ async function run(){
   assert.equal(page,await (await get('/download/','GET',{'oai-authenticated-user-id':'u1','oai-authenticated-user-email':'member@example.org'})).text());
   for(const path of ['/','/library'])assert.match(await (await get(path)).text(),/href="\/download" data-setup/);
   for(const m of page.matchAll(/(?:src|href|poster)="([^"]+)"/g)){
-    const link=m[1].replace('https://playnest-watch-7be09.manish881.chatgpt.site','');
+    const link=m[1].replace('https://playmatrix.manish881.chatgpt.site','');
     if(link.startsWith('#'))assert(page.includes('id="'+link.slice(1)+'"'),link);
     else{assert(link.startsWith('/'));assert.equal((await get(link,'HEAD')).status,200,link)}
   }
