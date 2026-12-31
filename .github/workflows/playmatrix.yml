@@ -1,0 +1,78 @@
+name: PlayMatrix
+on:
+  push:
+    branches: [main]
+    paths-ignore: [".github/**", "README.md"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: playmatrix-main
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: node scripts/build.mjs && node scripts/validate-artifact.mjs
+      - run: |
+          for test in checks/*.mjs checks/*.cjs; do node "$test" || exit 1; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PlayMatrix-worker
+          path: dist/
+          include-hidden-files: true
+          retention-days: 14
+  installers:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: sudo apt-get update -qq && sudo apt-get install -y nsis
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - run: bash native/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PlayMatrix-installers
+          path: native-out/
+          retention-days: 30
+  deploy:
+    if: github.ref == 'refs/heads/main' && vars.PLAYMATRIX_DEPLOY == 'enabled'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: PlayMatrix-worker
+          path: dist
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/hosting.mjs
+        env:
+          DATABASE_ID: ${{ vars.PLAYMATRIX_DATABASE_ID }}
+          BUCKET_NAME: ${{ vars.PLAYMATRIX_BUCKET }}
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          preCommands: npx wrangler d1 migrations apply DB --remote --config wrangler.json
+          command: deploy --config wrangler.json
